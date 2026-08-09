@@ -1,1 +1,29 @@
-venv
+# Python environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# JavaScript dependencies and generated output
+**/node_modules/
+**/build/
+**/dist/
+**/.cache/
+
+# Logs and local tool state
+*.log
+.claude/settings.local.json
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
