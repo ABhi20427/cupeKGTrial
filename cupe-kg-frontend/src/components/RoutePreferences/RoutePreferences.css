@@ -147,6 +147,7 @@
 }
 
 .input-group input[type='number'],
+.input-group input[type='date'],
 .input-group select {
   height: 40px;
   padding: 0 var(--sp-3);
@@ -166,6 +167,7 @@
 }
 
 .input-group input[type='number'] { max-width: 160px; }
+.input-group input[type='date'] { max-width: 200px; }
 
 .input-group > .checkbox-label {
   display: flex;

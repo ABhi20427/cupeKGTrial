@@ -12,6 +12,7 @@ import RoutePreferences from './components/RoutePreferences/RoutePreferences';
 import NearbyPlaces from './components/NearbyPlaces/NearbyPlaces';
 import CulturalIntelligence from './components/CulturalIntelligence/CulturalIntelligence';
 import HistoricalView from './components/HistoricalView/HistoricalView';
+import TripPlan from './components/TripPlan/TripPlan';
 import { MapProvider, useMapContext } from './context/MapContext';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import { searchLocations } from './services/api';
@@ -227,6 +228,8 @@ function AppContent() {
       />
       
       <Map />
+
+      <TripPlan />
       
       <InfoPanel
         onOpen={() => setIsPanelOpen(true)}

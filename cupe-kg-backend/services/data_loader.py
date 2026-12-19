@@ -74,10 +74,11 @@ class DataLoader:
         """
         try:
             from data.locations import get_expanded_locations
+            from data.visit_info import apply_visit_info
             locations_data = get_expanded_locations()
             locations = {}
             for loc_data in locations_data:
-                location = Location.from_dict(loc_data)
+                location = Location.from_dict(apply_visit_info(loc_data))
                 locations[location.id] = location
             logger.info(f"Loaded {len(locations)} locations from data module")
             return locations

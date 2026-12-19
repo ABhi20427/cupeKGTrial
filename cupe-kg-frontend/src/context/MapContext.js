@@ -48,7 +48,12 @@ export const MapProvider = ({ children }) => {
           description: location.description,
           dynasty: location.dynasty,
           period: location.period,
-          tags: location.tags || []
+          tags: location.tags || [],
+          bestMonths: location.bestMonths || [],
+          closedOn: location.closedOn || [],
+          openingHours: location.openingHours || '',
+          bestTimeToVisit: location.bestTimeToVisit || '',
+          visitNote: location.visitNote || ''
         }));
         
         setLocations(transformedLocations);
@@ -275,6 +280,12 @@ export const MapProvider = ({ children }) => {
     setLocationData(null);
   };
 
+  // Close the open site but keep any route (and its trip plan) on screen
+  const clearLocation = () => {
+    setSelectedLocation(null);
+    setLocationData(null);
+  };
+
   // Function to clear all selections
   const clearSelections = () => {
     setSelectedLocation(null);
@@ -369,6 +380,7 @@ export const MapProvider = ({ children }) => {
     selectLocation,
     selectRoute,
     clearSelections,
+    clearLocation,
     resetMapView,
     searchLocations,
     filterLocationsByCategory,

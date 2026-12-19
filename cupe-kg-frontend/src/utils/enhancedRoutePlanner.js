@@ -139,6 +139,8 @@ export class UltraAccurateRoutePlanner {
 
     // Step 4: Generate detailed itinerary
     const detailedItinerary = this.createDetailedItinerary(optimizedPath, transport_mode, budget_range);
+    detailedItinerary.startDate = preferences.start_date || null;
+    detailedItinerary.maxDays = max_travel_days;
 
     return detailedItinerary;
   }
@@ -450,11 +452,14 @@ export class UltraAccurateRoutePlanner {
       locations: path.map(loc => {
         const coords = this.getLocationCoordinates(loc);
         return {
+          id: loc.id,
           name: loc.name,
           coordinates: [coords.lat, coords.lng],
-          description: loc.description || 'Cultural heritage site'
+          description: loc.description || 'Cultural heritage site',
+          days: this.getOptimalDaysAtLocation(loc)
         };
       }),
+      transportMode: transportMode,
       detailedItinerary: itinerary,
       totalCost: Math.round(totalCost),
       totalDays: currentDay - 1,
@@ -467,25 +472,11 @@ export class UltraAccurateRoutePlanner {
     };
   }
 
-  // THE MISSING METHOD - Calculate optimal days at each location
+  // Days to spend at a stop: two for sprawling sites, one for the rest (the trip panel lets people change it).
   getOptimalDaysAtLocation(location) {
-    // Default to 2 days, but adjust based on location importance and attractions
-    const locationName = location.name?.toLowerCase() || '';
-    
-    // Major destinations that need more time
-    const majorDestinations = ['delhi', 'rajasthan', 'taj mahal', 'varanasi', 'hampi'];
-    if (majorDestinations.some(dest => locationName.includes(dest))) {
-      return 3;
-    }
-    
-    // UNESCO sites or complex sites
-    const complexSites = ['ajanta', 'ellora', 'khajuraho', 'konark'];
-    if (complexSites.some(site => locationName.includes(site))) {
-      return 2;
-    }
-    
-    // Default for most locations
-    return 2;
+    const id = (location.id || location.name || '').toLowerCase();
+    const sprawling = ['delhi', 'taj-mahal', 'varanasi', 'hampi', 'jaipur', 'udaipur', 'khajuraho', 'sundarbans'];
+    return sprawling.some(site => id.includes(site)) ? 2 : 1;
   }
 
   // Helper methods for accurate cost calculation

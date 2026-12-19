@@ -13,7 +13,7 @@ const TranslatedText = ({ text }) => {
 const TABS = ['history', 'culture', 'stories'];
 
 const InfoPanel = ({ onClose, onOpen, onCulturalIntelligence, onExploreRoute }) => {
-  const { selectedLocation, locationData, isLoading, clearSelections } = useMapContext();
+  const { selectedLocation, locationData, isLoading, clearLocation } = useMapContext();
   const isOpen = !!selectedLocation;
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState('history');
@@ -49,7 +49,7 @@ const InfoPanel = ({ onClose, onOpen, onCulturalIntelligence, onExploreRoute }) 
     e.preventDefault();
     e.stopPropagation();
     e.currentTarget.blur();
-    clearSelections();
+    clearLocation();
     onClose?.();
   };
 

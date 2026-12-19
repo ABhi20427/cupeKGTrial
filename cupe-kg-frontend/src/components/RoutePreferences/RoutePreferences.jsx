@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import './RoutePreferences.css';
+import { addDays, toDateInput } from '../../utils/tripPlan';
 
 const RoutePreferences = ({ onCreateRoute, onClose, isVisible }) => {
   const [preferences, setPreferences] = useState({
     interests: [],
     max_travel_days: 7,
+    start_date: toDateInput(addDays(new Date(), 14)),
     budget_range: 'medium',
     transport_mode: 'car',
     start_location: null,
@@ -246,6 +248,16 @@ const handleSubmit = async () => {
                 max="30"
                 value={preferences.max_travel_days}
                 onChange={(e) => handleInputChange('max_travel_days', parseInt(e.target.value))}
+              />
+            </div>
+            <div className="input-group">
+              <label htmlFor="trip-start-date">Start date</label>
+              <input
+                id="trip-start-date"
+                type="date"
+                min={toDateInput(new Date())}
+                value={preferences.start_date}
+                onChange={(e) => handleInputChange('start_date', e.target.value)}
               />
             </div>
           </div>

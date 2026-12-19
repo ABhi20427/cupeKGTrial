@@ -1,4 +1,4 @@
-﻿const { chromium } = require('playwright-core');
+const { chromium } = require('playwright-core');
 const OUT = __dirname + '/shots/';
 require('fs').mkdirSync(OUT, { recursive: true });
 
@@ -165,6 +165,26 @@ require('fs').mkdirSync(OUT, { recursive: true });
     console.log('     route polylines:', n); expect(n > 0, 'no route drawn');
   });
 
+  await step('09b-trip-plan', async () => {
+    const trip = page.locator('.trip-plan');
+    await trip.waitFor();
+    const days = await trip.locator('.trip-day').count();
+    console.log('     trip days:', days, '|', (await trip.locator('h2').innerText()).trim());
+    expect(days >= 2, 'trip plan shows no days');
+    // A June start is off-season for almost every site, so the plan must warn.
+    await trip.locator('input[type="date"]').fill('2027-06-07');
+    await page.waitForTimeout(300);
+    const warnings = await trip.locator('.trip-warning').count();
+    console.log('     warnings for a June start:', warnings); expect(warnings > 0, 'no season warnings in June');
+    await trip.locator('input[type="date"]').fill('2027-01-04');
+  });
+
+  await step('09c-trip-close', async () => {
+    await page.locator('.trip-plan button[aria-label="Close trip"]').click();
+    await page.waitForTimeout(300);
+    expect(await page.locator('.trip-plan').count() === 0, 'trip plan did not close');
+  });
+
   await step('10-nearby', async () => {
     await page.click('button.btn-ghost:has-text("Nearby")');
     await page.waitForTimeout(3500);
@@ -188,6 +208,23 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await step('12-graph-close', async () => {
     await page.locator('.close-graph').click(); await page.waitForTimeout(500);
     expect(await page.locator('canvas').count() === 0, 'graph still open');
+  });
+
+  await step('12b-graph-why-linked', async () => {
+    await page.fill('.search-input', 'kanchipuram');
+    await page.press('.search-input', 'Enter');
+    await page.waitForSelector('.info-panel.open');
+    await page.waitForTimeout(800);
+    await page.click('button.btn-graph');
+    await page.waitForSelector('.connection-list button');
+    await page.locator('.connection-list button').first().click();
+    const card = page.locator('.connection-card');
+    const title = (await card.locator('.connection-title').innerText()).replace(/\s+/g, ' ');
+    const reasons = await card.locator('.connection-reasons li').allInnerTexts();
+    console.log('     ' + title + ' :: ' + reasons.join(' | '));
+    expect(reasons.length > 0, 'no reasons shown for a link');
+    await page.locator('.close-graph').click(); await page.waitForTimeout(400);
+    await closeInfo();
   });
 
   await step('13-cultural-ai-header', async () => {

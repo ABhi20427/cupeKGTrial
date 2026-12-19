@@ -70,7 +70,10 @@ class Location:
     opening_hours: str = ""
     accessibility: str = ""
     nearby_attractions: List[str] = field(default_factory=list)
-    
+    best_months: List[int] = field(default_factory=list)  # 1-12
+    closed_on: List[str] = field(default_factory=list)    # weekday names
+    visit_note: str = ""
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert location to dictionary for API responses"""
         return {
@@ -90,7 +93,10 @@ class Location:
             'entryFee': self.entry_fee,
             'openingHours': self.opening_hours,
             'accessibility': self.accessibility,
-            'nearbyAttractions': self.nearby_attractions
+            'nearbyAttractions': self.nearby_attractions,
+            'bestMonths': self.best_months,
+            'closedOn': self.closed_on,
+            'visitNote': self.visit_note
         }
     
     @classmethod
@@ -135,7 +141,10 @@ class Location:
             entry_fee=data.get('entry_fee', '') or data.get('entryFee', ''),
             opening_hours=data.get('opening_hours', '') or data.get('openingHours', ''),
             accessibility=data.get('accessibility', ''),
-            nearby_attractions=data.get('nearby_attractions', []) or data.get('nearbyAttractions', [])
+            nearby_attractions=data.get('nearby_attractions', []) or data.get('nearbyAttractions', []),
+            best_months=data.get('best_months', []) or data.get('bestMonths', []),
+            closed_on=data.get('closed_on', []) or data.get('closedOn', []),
+            visit_note=data.get('visit_note', '') or data.get('visitNote', '')
         )
     
     def get_cultural_themes(self) -> List[str]:

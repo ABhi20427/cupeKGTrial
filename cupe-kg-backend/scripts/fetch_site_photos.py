@@ -26,7 +26,7 @@ CREDITS = IMAGES / "credits.json"
 ORIGINALS = Path(__file__).resolve().parents[2] / "_cleanup_backup" / "images-original"
 HEADERS = {"User-Agent": "CuPe-KG-photo-fetch/1.0 (heritage site photo import)"}
 MIN_USABLE_BYTES = 10 * 1024
-MIN_WIDTH = 1000
+MIN_WIDTH = 1280  # narrower files are served unscaled, which Commons rate-limits
 REJECT_TITLE = re.compile(r"\b(map|plan|logo|diagram|drawing|stamp|coin|interior|inscription|panorama)\b", re.I)
 
 # The most recognisable landmark for each site makes a far better search than the bare name.
@@ -96,7 +96,7 @@ def candidates(query: str):
     params = {
         "action": "query", "format": "json", "generator": "search",
         "gsrsearch": f"{query} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 30,
-        "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1600,
+        "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1280,  # a standard Commons thumbnail size; others are rate-limited
     }
     for attempt in range(6):
         data = polite_get(API, params=params).json()

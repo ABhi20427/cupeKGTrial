@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useMapContext } from '../../context/MapContext';
+import { explainConnection, routeMembership } from '../../utils/siteConnections';
 import './GraphVisualization.css';
 
 const DYNASTIES = [
@@ -26,7 +27,11 @@ const readPalette = () => {
   return {
     category,
     dynasty,
-    edge: { dynasty: v('--gallery-accent'), category: category.historical, cultural: category.cultural, other: v('--gallery-rule') },
+    edge: {
+      dynasty: v('--gallery-accent'), style: category.historical, circuit: category.cultural,
+      faith: category.cultural, river: category.educational, route: category.educational,
+      nearby: category.natural, other: v('--gallery-muted'),
+    },
     ink: v('--gallery-ink'),
     muted: v('--gallery-muted'),
     bg: v('--gallery-bg'),
@@ -35,17 +40,28 @@ const readPalette = () => {
   };
 };
 
+const LINK_LEGEND = [
+  ['dynasty', 'Same dynasty'],
+  ['style', 'Same architecture'],
+  ['circuit', 'Pilgrimage circuit or faith'],
+  ['river', 'Same river or route'],
+  ['nearby', 'Close together'],
+];
+
 const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
   const canvasRef = useRef(null);
-  const { locations, selectedLocation, selectLocation } = useMapContext();
+  const { locations, routes, selectedLocation, selectLocation } = useMapContext();
   const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
   const [hoveredNode, setHoveredNode] = useState(null);
+  const [hoveredEdge, setHoveredEdge] = useState(null);
+  const [selectedEdge, setSelectedEdge] = useState(null);
   const [draggedNode, setDraggedNode] = useState(null);
   const [viewTransform, setViewTransform] = useState({ x: 0, y: 0, scale: 1 });
   const [isDragging, setIsDragging] = useState(false);
   const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
   const animationRef = useRef(null);
+  const latestRef = useRef({ updatePhysics: () => {}, draw: () => {} });
   const [showLegend, setShowLegend] = useState(true);
   const [filterBy, setFilterBy] = useState('all'); // all, dynasty, category, period
   
@@ -60,7 +76,7 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
     if (isVisible && locations.length > 0) {
       initializeGraph();
     }
-  }, [locations, isVisible]);
+  }, [locations, routes, isVisible]);
 
   // Start animation loop
   useEffect(() => {
@@ -111,55 +127,26 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
       };
     });
 
-    // Create edges based on relationships
+    // Link sites that share something meaningful, and keep the reasons for the "why" card.
+    const routesBySite = routeMembership(routes, locations);
     const newEdges = [];
-    
     newNodes.forEach((node1, i) => {
       newNodes.forEach((node2, j) => {
-        if (i >= j) return; // Avoid duplicates and self-connections
-        
-        let connectionStrength = 0;
-        let connectionType = [];
-        
-        // Same dynasty connection
-        if (node1.dynasty === node2.dynasty && node1.dynasty) {
-          connectionStrength += 0.8;
-          connectionType.push('dynasty');
-        }
-        
-        // Same category connection
-        if (node1.category === node2.category) {
-          connectionStrength += 0.6;
-          connectionType.push('category');
-        }
-        
-        // Period overlap (simplified)
-        if (periodsOverlap(node1.period, node2.period)) {
-          connectionStrength += 0.4;
-          connectionType.push('period');
-        }
-        
-        // Cultural similarity (based on tags/keywords)
-        const culturalSimilarity = calculateCulturalSimilarity(node1.data, node2.data);
-        if (culturalSimilarity > 0.3) {
-          connectionStrength += culturalSimilarity * 0.5;
-          connectionType.push('cultural');
-        }
-        
-        // Create edge if connection is strong enough
-        if (connectionStrength > 0.3) {
-          newEdges.push({
-            source: node1.id,
-            target: node2.id,
-            strength: Math.min(connectionStrength, 1),
-            type: connectionType,
-            sourceNode: node1,
-            targetNode: node2
-          });
-          
-          node1.connections++;
-          node2.connections++;
-        }
+        if (i >= j) return;
+        const link = explainConnection(node1.data, node2.data, { routesBySite });
+        if (!link.linked) return;
+        newEdges.push({
+          id: `${node1.id}|${node2.id}`,
+          source: node1.id,
+          target: node2.id,
+          strength: link.strength,
+          primary: link.primary,
+          reasons: link.reasons,
+          sourceNode: node1,
+          targetNode: node2,
+        });
+        node1.connections++;
+        node2.connections++;
       });
     });
 
@@ -170,40 +157,15 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
 
     setNodes(newNodes);
     setEdges(newEdges);
-  };
-
-  const periodsOverlap = (period1, period2) => {
-    if (!period1 || !period2) return false;
-    
-    // Extract years from periods (simplified)
-    const extractYear = (period) => {
-      const match = period.match(/(\d{1,4})/);
-      return match ? parseInt(match[1]) : null;
-    };
-    
-    const year1 = extractYear(period1);
-    const year2 = extractYear(period2);
-    
-    if (!year1 || !year2) return false;
-    
-    // Consider periods overlapping if within 200 years
-    return Math.abs(year1 - year2) < 200;
-  };
-
-  const calculateCulturalSimilarity = (loc1, loc2) => {
-    const tags1 = loc1.tags || [];
-    const tags2 = loc2.tags || [];
-    
-    if (tags1.length === 0 || tags2.length === 0) return 0;
-    
-    const commonTags = tags1.filter(tag => tags2.includes(tag));
-    return commonTags.length / Math.max(tags1.length, tags2.length);
+    setSelectedEdge(null);
+    setHoveredEdge(null);
   };
 
   const startAnimation = () => {
+    // Read the latest draw/physics each frame, so zoom, hover and selection are never stale.
     const animate = () => {
-      updatePhysics();
-      draw();
+      latestRef.current.updatePhysics();
+      latestRef.current.draw();
       animationRef.current = requestAnimationFrame(animate);
     };
     animate();
@@ -342,27 +304,24 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
   };
 
   const drawEdge = (ctx, edge) => {
-    const { sourceNode, targetNode, strength, type } = edge;
-    
+    const { sourceNode, targetNode, strength, primary } = edge;
+    const isSelected = selectedEdge?.id === edge.id;
+    const isHovered = hoveredEdge?.id === edge.id;
+    const touchesSelectedNode = selectedLocation && (sourceNode.id === selectedLocation.id || targetNode.id === selectedLocation.id);
+    const somethingFocused = selectedEdge || selectedLocation;
+
     ctx.beginPath();
     ctx.moveTo(sourceNode.x, sourceNode.y);
     ctx.lineTo(targetNode.x, targetNode.y);
-    
-    // Edge styling based on type
-    let strokeStyle = colors.edge.other;
-    let lineWidth = 1.5;
-    if (type.includes('dynasty')) {
-      strokeStyle = colors.edge.dynasty;
-      lineWidth = 2.5;
-    } else if (type.includes('category')) {
-      strokeStyle = colors.edge.category;
-    } else if (type.includes('cultural')) {
-      strokeStyle = colors.edge.cultural;
-    }
 
-    ctx.globalAlpha = 0.45;
-    ctx.strokeStyle = strokeStyle;
-    ctx.lineWidth = lineWidth * strength;
+    let alpha = 0.4;
+    if (isSelected || isHovered) alpha = 1;
+    else if (touchesSelectedNode && !selectedEdge) alpha = 0.85;
+    else if (somethingFocused) alpha = 0.12;
+
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = isSelected ? colors.accent : (colors.edge[primary] || colors.edge.other);
+    ctx.lineWidth = isSelected ? 4 : isHovered ? 3 : 1 + 2 * strength;
     ctx.stroke();
     ctx.globalAlpha = 1;
   };
@@ -410,75 +369,87 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
     }
   };
 
-  // Mouse event handlers
-  const handleMouseDown = useCallback((e) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    const rect = canvas.getBoundingClientRect();
-    const x = (e.clientX - rect.left - viewTransform.x) / viewTransform.scale;
-    const y = (e.clientY - rect.top - viewTransform.y) / viewTransform.scale;
-    
-    // Check if clicking on a node
-    const clickedNode = nodes.find(node => {
-      const dx = x - node.x;
-      const dy = y - node.y;
-      return Math.sqrt(dx * dx + dy * dy) < node.radius;
+  // Pointer position in graph coordinates
+  const toGraph = (e) => {
+    const rect = canvasRef.current.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left - viewTransform.x) / viewTransform.scale,
+      y: (e.clientY - rect.top - viewTransform.y) / viewTransform.scale,
+    };
+  };
+
+  const nodeAt = ({ x, y }) => nodes.find((node) => Math.hypot(x - node.x, y - node.y) < node.radius + 2);
+
+  // Nearest visible edge within a few screen pixels of the pointer.
+  const edgeAt = ({ x, y }) => {
+    const tolerance = 6 / viewTransform.scale;
+    let best = null;
+    let bestDist = tolerance;
+    edges.forEach((edge) => {
+      if (!shouldShowEdge(edge)) return;
+      const { x: x1, y: y1 } = edge.sourceNode;
+      const { x: x2, y: y2 } = edge.targetNode;
+      const len2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+      const t = len2 ? Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / len2)) : 0;
+      const d = Math.hypot(x - (x1 + t * (x2 - x1)), y - (y1 + t * (y2 - y1)));
+      if (d < bestDist) { bestDist = d; best = edge; }
     });
-    
+    return best;
+  };
+
+  // Mouse event handlers
+  const handleMouseDown = (e) => {
+    if (!canvasRef.current) return;
+    const point = toGraph(e);
+    const clickedNode = nodeAt(point);
+
     if (clickedNode) {
       setDraggedNode(clickedNode);
+      setSelectedEdge(null);
       selectLocation(clickedNode.data);
-      if (onNodeClick) {
-        onNodeClick(clickedNode.data);
-      }
-    } else {
-      setIsDragging(true);
-      setLastMousePos({ x: e.clientX, y: e.clientY });
+      if (onNodeClick) onNodeClick(clickedNode.data);
+      return;
     }
-  }, [nodes, viewTransform, selectLocation, onNodeClick]);
 
-  const handleMouseMove = useCallback((e) => {
+    const clickedEdge = edgeAt(point);
+    if (clickedEdge) {
+      setSelectedEdge(clickedEdge);
+      return;
+    }
+
+    setSelectedEdge(null);
+    setIsDragging(true);
+    setLastMousePos({ x: e.clientX, y: e.clientY });
+  };
+
+  const handleMouseMove = (e) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    
+
     if (isDragging) {
       const dx = e.clientX - lastMousePos.x;
       const dy = e.clientY - lastMousePos.y;
-      
-      setViewTransform(prev => ({
-        ...prev,
-        x: prev.x + dx,
-        y: prev.y + dy
-      }));
-      
+      setViewTransform(prev => ({ ...prev, x: prev.x + dx, y: prev.y + dy }));
       setLastMousePos({ x: e.clientX, y: e.clientY });
-    } else if (draggedNode) {
-      const rect = canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left - viewTransform.x) / viewTransform.scale;
-      const y = (e.clientY - rect.top - viewTransform.y) / viewTransform.scale;
-      
-      setNodes(prev => prev.map(node => 
-        node.id === draggedNode.id 
-          ? { ...node, x, y, vx: 0, vy: 0 }
-          : node
-      ));
-    } else {
-      // Check for hover
-      const rect = canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left - viewTransform.x) / viewTransform.scale;
-      const y = (e.clientY - rect.top - viewTransform.y) / viewTransform.scale;
-      
-      const hoveredNode = nodes.find(node => {
-        const dx = x - node.x;
-        const dy = y - node.y;
-        return Math.sqrt(dx * dx + dy * dy) < node.radius;
-      });
-      
-      setHoveredNode(hoveredNode || null);
-      canvas.style.cursor = hoveredNode ? 'pointer' : 'default';
+      return;
     }
-  }, [isDragging, draggedNode, lastMousePos, nodes, viewTransform]);
+
+    const point = toGraph(e);
+    if (draggedNode) {
+      // Move the node object itself, so edges (which hold references to it) follow.
+      draggedNode.x = point.x;
+      draggedNode.y = point.y;
+      draggedNode.vx = 0;
+      draggedNode.vy = 0;
+      return;
+    }
+
+    const overNode = nodeAt(point);
+    const overEdge = overNode ? null : edgeAt(point);
+    setHoveredNode(overNode || null);
+    setHoveredEdge(overEdge || null);
+    canvas.style.cursor = overNode || overEdge ? 'pointer' : 'default';
+  };
 
   const handleMouseUp = useCallback(() => {
     setIsDragging(false);
@@ -495,32 +466,37 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
     }));
   }, []);
 
-  // Setup event listeners
+  // Attach listeners once per opening; they call the latest handlers through latestRef.
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    canvas.addEventListener('mousedown', handleMouseDown);
-    canvas.addEventListener('mousemove', handleMouseMove);
-    canvas.addEventListener('mouseup', handleMouseUp);
-    canvas.addEventListener('wheel', handleWheel);
-    
-    return () => {
-      canvas.removeEventListener('mousedown', handleMouseDown);
-      canvas.removeEventListener('mousemove', handleMouseMove);
-      canvas.removeEventListener('mouseup', handleMouseUp);
-      canvas.removeEventListener('wheel', handleWheel);
+    if (!isVisible || !canvas) return undefined;
+
+    const handlers = {
+      mousedown: (e) => latestRef.current.handleMouseDown(e),
+      mousemove: (e) => latestRef.current.handleMouseMove(e),
+      mouseup: (e) => latestRef.current.handleMouseUp(e),
+      wheel: (e) => latestRef.current.handleWheel(e),
     };
-  }, [handleMouseDown, handleMouseMove, handleMouseUp, handleWheel]);
+    Object.entries(handlers).forEach(([type, fn]) => canvas.addEventListener(type, fn, type === 'wheel' ? { passive: false } : undefined));
+    return () => Object.entries(handlers).forEach(([type, fn]) => canvas.removeEventListener(type, fn));
+  }, [isVisible]);
 
   // Reset view
   const resetView = () => {
     setViewTransform({ x: 0, y: 0, scale: 1 });
   };
 
+  latestRef.current = { updatePhysics, draw, handleMouseDown, handleMouseMove, handleMouseUp, handleWheel };
+
   if (!isVisible) return null;
 
   const selectedNode = selectedLocation && nodes.find(n => n.id === selectedLocation.id);
+  const selectedLinks = selectedNode
+    ? edges
+      .filter((edge) => edge.sourceNode.id === selectedNode.id || edge.targetNode.id === selectedNode.id)
+      .map((edge) => ({ edge, other: edge.sourceNode.id === selectedNode.id ? edge.targetNode : edge.sourceNode }))
+      .sort((a, b) => b.edge.strength - a.edge.strength)
+    : [];
   const legendColours = filterBy === 'dynasty'
     ? DYNASTIES.map(d => [d, colors.dynasty[d]])
     : ['religious', 'historical', 'cultural', 'natural', 'educational'].map(c => [c, colors.category[c]]);
@@ -573,12 +549,53 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
 
             <h3>Links</h3>
             <ul className="legend-items">
-              <li className="legend-item"><span className="legend-line" style={{ backgroundColor: colors.edge.dynasty }} />Same dynasty</li>
-              <li className="legend-item"><span className="legend-line" style={{ backgroundColor: colors.edge.category }} />Same category</li>
-              <li className="legend-item"><span className="legend-line" style={{ backgroundColor: colors.edge.cultural }} />Shared culture</li>
+              {LINK_LEGEND.map(([kind, label]) => (
+                <li key={kind} className="legend-item">
+                  <span className="legend-line" style={{ backgroundColor: colors.edge[kind] }} />{label}
+                </li>
+              ))}
             </ul>
 
-            <p className="interaction-help">Click a site to open it. Drag to move, scroll to zoom.</p>
+            <p className="interaction-help">Click a line to see why two sites are linked. Click a site to open it. Drag to move, scroll to zoom.</p>
+          </aside>
+        )}
+
+        {selectedEdge ? (
+          <aside className="connection-card" aria-live="polite">
+            <button type="button" className="connection-close" onClick={() => setSelectedEdge(null)} aria-label="Close">×</button>
+            <span className="ui-kicker graph-kicker">Why they're linked</span>
+            <h3 className="connection-title">
+              {selectedEdge.sourceNode.name} <span aria-hidden="true">↔</span> {selectedEdge.targetNode.name}
+            </h3>
+            <ul className="connection-reasons">
+              {selectedEdge.reasons.map((reason) => (
+                <li key={reason.text} className={reason.weight >= 0.5 ? 'is-strong' : ''}>
+                  <span className="legend-line" style={{ backgroundColor: colors.edge[reason.kind] || colors.edge.other }} />
+                  {reason.text}
+                </li>
+              ))}
+            </ul>
+            <div className="connection-actions">
+              {[selectedEdge.sourceNode, selectedEdge.targetNode].map((node) => (
+                <button key={node.id} type="button" className="graph-btn" onClick={() => { selectLocation(node.data); onClose(); }}>
+                  Open {node.name}
+                </button>
+              ))}
+            </div>
+          </aside>
+        ) : selectedNode && selectedLinks.length > 0 && (
+          <aside className="connection-card">
+            <span className="ui-kicker graph-kicker">{selectedNode.name} is linked to</span>
+            <ul className="connection-list">
+              {selectedLinks.map(({ edge, other }) => (
+                <li key={edge.id}>
+                  <button type="button" onClick={() => setSelectedEdge(edge)}>
+                    <strong>{other.name}</strong>
+                    <span>{edge.reasons[0].text}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </aside>
         )}
       </div>

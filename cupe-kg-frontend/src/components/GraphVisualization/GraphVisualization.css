@@ -196,3 +196,99 @@
 
   .graph-stats { gap: var(--sp-4); padding: var(--sp-3) var(--sp-4); }
 }
+
+/* "Why they're linked" card and a site's link list */
+.connection-card {
+  position: absolute;
+  left: var(--sp-5);
+  bottom: var(--sp-5);
+  width: min(360px, calc(100% - 2 * var(--sp-5)));
+  max-height: calc(100% - 2 * var(--sp-5));
+  overflow-y: auto;
+  padding: var(--sp-4);
+  background: var(--gallery-surface);
+  border: 1px solid var(--gallery-rule);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
+}
+
+.connection-close {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--gallery-muted);
+  font-size: var(--fs-22);
+  line-height: 1;
+  cursor: pointer;
+}
+.connection-close:hover { color: var(--gallery-ink); }
+
+.connection-title {
+  margin: var(--sp-2) 0 var(--sp-3);
+  padding-right: var(--sp-5);
+  color: var(--gallery-ink);
+  font-size: var(--fs-18);
+}
+
+.connection-reasons {
+  list-style: none;
+  margin: 0 0 var(--sp-3);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.connection-reasons li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-size: var(--fs-14);
+  line-height: 1.45;
+  color: var(--gallery-muted);
+}
+.connection-reasons li.is-strong { color: var(--gallery-ink); }
+.connection-reasons .legend-line { flex: none; transform: translateY(-3px); }
+
+.connection-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+.connection-list {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+}
+
+.connection-list button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--sp-2) 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--gallery-rule);
+  color: var(--gallery-muted);
+  font: inherit;
+  font-size: var(--fs-12);
+  text-align: left;
+  cursor: pointer;
+}
+.connection-list li:last-child button { border-bottom: 0; }
+.connection-list strong { color: var(--gallery-ink); font-size: var(--fs-14); font-weight: 600; }
+.connection-list button:hover strong { color: var(--gallery-accent); }
+
+@media (max-width: 768px) {
+  .connection-card {
+    left: var(--sp-3);
+    right: var(--sp-3);
+    bottom: var(--sp-3);
+    width: auto;
+    max-height: 45%;
+    z-index: 1;
+  }
+}

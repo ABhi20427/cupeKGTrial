@@ -15,13 +15,14 @@ const defaultSources = (id, size) =>
  *
  * size: 'hero' | 'card' | 'thumb'
  * src:  one URL or a list of URLs tried in order (defaults to the site's own photo)
+ * creditId: credits.json key to credit when the first `src` loads (custom sources only)
  */
-const SiteCover = ({ location, src, size = 'hero', showCredit = false, className = '', children }) => {
+const SiteCover = ({ location, src, creditId, size = 'hero', showCredit = false, className = '', children }) => {
   const id = location?.id || location?.name?.toLowerCase().replace(/\s+/g, '-') || '';
   const sources = src ? [].concat(src) : id ? defaultSources(id, size) : [];
   const sourcesKey = sources.join('|');
   const [index, setIndex] = useState(0);
-  const credit = useImageCredit(showCredit && !src ? id : null);
+  const credit = useImageCredit(showCredit ? (src ? creditId : id) : null);
 
   useEffect(() => {
     setIndex(0);
@@ -67,7 +68,7 @@ const SiteCover = ({ location, src, size = 'hero', showCredit = false, className
 
       {children && <div className="site-cover__overlay">{children}</div>}
 
-      {credit && !failed && (
+      {credit && !failed && (!src || index === 0) && (
         <a
           className="site-cover__credit"
           href={credit.sourceUrl}
@@ -75,7 +76,7 @@ const SiteCover = ({ location, src, size = 'hero', showCredit = false, className
           rel="noopener noreferrer"
           title={`${credit.author} · ${credit.license}`}
         >
-          Photo: {credit.author} · {credit.license}
+          {credit.year ? `${credit.year} · ` : 'Photo: '}{credit.author} · {credit.license}
         </a>
       )}
     </div>

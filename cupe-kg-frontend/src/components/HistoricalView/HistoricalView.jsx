@@ -33,9 +33,10 @@ const historicalSources = (location, context) => {
   const era = (context.era || '').toLowerCase();
   // Era-specific files are named by dynasty (e.g. agra-mughal-prime.jpg), never by BCE/CE.
   const eraFile = era && !['bce', 'ce', 'unknown'].includes(era) ? [`${HISTORICAL_DIR}/${id}-${era}-prime.jpg`] : [];
+  // The documented historical image (an old photograph or painting) comes first.
   return [
-    ...eraFile,
     `${HISTORICAL_DIR}/${id}-historical.jpg`,
+    ...eraFile,
     `${HISTORICAL_DIR}/${id}-prime.jpg`,
   ];
 };
@@ -97,7 +98,7 @@ const HistoricalView = ({ location, historicalContext, isVisible, onClose }) => 
         <div className={`image-section ${comparisonMode ? 'comparison' : ''}`}>
           {!comparisonMode ? (
             <figure className="hv-figure">
-              <SiteCover location={location} src={sources} size="hero" className="hv-image" />
+              <SiteCover location={location} src={sources} creditId={`historical/${siteId(location)}`} showCredit size="hero" className="hv-image" />
               <figcaption className="hv-caption">
                 {timeframe}{(location.dynasty || dynasty) && ` · ${location.dynasty || dynasty}`}
               </figcaption>
@@ -105,7 +106,7 @@ const HistoricalView = ({ location, historicalContext, isVisible, onClose }) => 
           ) : (
             <div className="comparison-container">
               <figure className="comparison-panel">
-                <SiteCover location={location} src={sources} size="hero" className="hv-image" />
+                <SiteCover location={location} src={sources} creditId={`historical/${siteId(location)}`} showCredit size="hero" className="hv-image" />
                 <figcaption className="comparison-label">Then · {timeframe}</figcaption>
               </figure>
               <figure className="comparison-panel">
