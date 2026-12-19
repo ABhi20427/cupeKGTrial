@@ -42,7 +42,6 @@ const RoutePreferences = ({ onCreateRoute, onClose, isVisible }) => {
       const response = await fetch('/api/preference-suggestions');
       if (response.ok) {
         const data = await response.json();
-        console.log('Suggestions received:', data); // Debug log
         setSuggestions(data);
       } else {
         console.error('Failed to fetch suggestions');
@@ -97,14 +96,11 @@ const RoutePreferences = ({ onCreateRoute, onClose, isVisible }) => {
   };
 
   const handleMultiSelectToggle = (field, value) => {
-    console.log(`Toggling ${field} with value:`, value); // Debug log
     setPreferences(prev => {
       const currentArray = prev[field] || [];
       const newArray = currentArray.includes(value)
         ? currentArray.filter(item => item !== value)
         : [...currentArray, value];
-
-      console.log(`Updated ${field}:`, newArray); // Debug log
 
       return {
         ...prev,
@@ -119,11 +115,6 @@ const RoutePreferences = ({ onCreateRoute, onClose, isVisible }) => {
       [field]: value
     }));
   };
-
-// cupe-kg-frontend/src/components/RoutePreferences/RoutePreferences.jsx
-// FIXED VERSION - Replace the handleSubmit function in your RoutePreferences.jsx
-
-// Find your existing handleSubmit function (around line 100-130) and replace it with this:
 
 const handleSubmit = async () => {
   if (preferences.interests.length === 0) {
@@ -211,22 +202,31 @@ const handleSubmit = async () => {
   if (!isVisible) return null;
 
   return (
-    <div className="route-preferences-overlay">
-      <div className="route-preferences-modal">
+    <div className="route-preferences-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="route-preferences-modal" role="dialog" aria-modal="true">
         <div className="preferences-header">
-          <h2>Create Your Personalized Route</h2>
-          <button className="close-btn" onClick={onClose}>×</button>
+          <div>
+            <span className="ui-kicker">Plan a journey</span>
+            <h2>Create your route</h2>
+          </div>
+          <button className="close-btn ui-icon-btn" onClick={onClose} aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
         </div>
 
         <div className="preferences-content">
           {/* Interests Section */}
           <div className="preference-section">
-            <h3>What interests you? <span className="required">*</span></h3>
+            <h3>What interests you? <span className="required">Choose at least one</span></h3>
             <div className="interests-grid">
               {suggestions.available_interests?.map(interest => (
                 <button
                   key={interest}
+                  type="button"
                   className={`interest-btn ${preferences.interests.includes(interest) ? 'selected' : ''}`}
+                  aria-pressed={preferences.interests.includes(interest)}
                   onClick={() => handleInterestToggle(interest)}
                 >
                   {interestDisplayNames[interest] || interest}
@@ -239,7 +239,7 @@ const handleSubmit = async () => {
           <div className="preference-section">
             <h3>Travel Duration</h3>
             <div className="input-group">
-              <label>Maximum travel days:</label>
+              <label>Maximum travel days</label>
               <input
                 type="number"
                 min="1"
@@ -254,7 +254,7 @@ const handleSubmit = async () => {
           <div className="preference-section">
             <div className="two-column">
               <div className="input-group">
-                <label>Budget Range:</label>
+                <label>Budget</label>
                 <select
                   value={preferences.budget_range}
                   onChange={(e) => handleInputChange('budget_range', e.target.value)}
@@ -265,7 +265,7 @@ const handleSubmit = async () => {
                 </select>
               </div>
               <div className="input-group">
-                <label>Transport Mode:</label>
+                <label>Transport</label>
                 <select
                   value={preferences.transport_mode}
                   onChange={(e) => handleInputChange('transport_mode', e.target.value)}
@@ -280,23 +280,24 @@ const handleSubmit = async () => {
             </div>
           </div>
 
-          {/* Historical Preferences - Safe Rendering */}
+          {/* Historical preferences */}
           <div className="preference-section">
-            <h3>Historical Preferences</h3>
+            <h3>History</h3>
             <div className="two-column">
               <div className="input-group">
-                <label>Preferred Periods:</label>
+                <label>Periods</label>
                 <div className="multi-select">
                   {suggestions.available_periods && suggestions.available_periods.length > 0 ? (
                     suggestions.available_periods.slice(0, 8).map(period => (
-                      <label key={period} className="checkbox-label">
-                        <input
-                          type="checkbox"
-                          checked={preferences.preferred_periods.includes(period)}
-                          onChange={() => handleMultiSelectToggle('preferred_periods', period)}
-                        />
+                      <button
+                        key={period}
+                        type="button"
+                        className={`chip-btn ${preferences.preferred_periods.includes(period) ? 'selected' : ''}`}
+                        aria-pressed={preferences.preferred_periods.includes(period)}
+                        onClick={() => handleMultiSelectToggle('preferred_periods', period)}
+                      >
                         {period}
-                      </label>
+                      </button>
                     ))
                   ) : (
                     <div className="no-data">No historical periods available</div>
@@ -304,18 +305,19 @@ const handleSubmit = async () => {
                 </div>
               </div>
               <div className="input-group">
-                <label>Preferred Dynasties:</label>
+                <label>Dynasties</label>
                 <div className="multi-select">
                   {suggestions.available_dynasties && suggestions.available_dynasties.length > 0 ? (
                     suggestions.available_dynasties.slice(0, 8).map(dynasty => (
-                      <label key={dynasty} className="checkbox-label">
-                        <input
-                          type="checkbox"
-                          checked={preferences.preferred_dynasties.includes(dynasty)}
-                          onChange={() => handleMultiSelectToggle('preferred_dynasties', dynasty)}
-                        />
+                      <button
+                        key={dynasty}
+                        type="button"
+                        className={`chip-btn ${preferences.preferred_dynasties.includes(dynasty) ? 'selected' : ''}`}
+                        aria-pressed={preferences.preferred_dynasties.includes(dynasty)}
+                        onClick={() => handleMultiSelectToggle('preferred_dynasties', dynasty)}
+                      >
                         {dynasty}
-                      </label>
+                      </button>
                     ))
                   ) : (
                     <div className="no-data">No dynasties available</div>
@@ -327,9 +329,9 @@ const handleSubmit = async () => {
 
           {/* Distance & Location */}
           <div className="preference-section">
-            <h3>Location Preferences</h3>
+            <h3>Distance</h3>
             <div className="input-group">
-              <label>Maximum distance from start (km):</label>
+              <label>Maximum distance from start (km)</label>
               <input
                 type="number"
                 min="50"
@@ -341,7 +343,7 @@ const handleSubmit = async () => {
             </div>
             {currentLocation && (
               <div className="location-info">
-                <p>📍 Using your current location as starting point</p>
+                <p>Starting from your current location</p>
                 <small>Lat: {currentLocation.lat.toFixed(4)}, Lng: {currentLocation.lng.toFixed(4)}</small>
               </div>
             )}
@@ -349,10 +351,10 @@ const handleSubmit = async () => {
 
           {/* Experience Preferences */}
           <div className="preference-section">
-            <h3>Experience Preferences</h3>
+            <h3>Experience</h3>
             <div className="three-column">
               <div className="input-group">
-                <label>Crowd Level:</label>
+                <label>Crowds</label>
                 <select
                   value={preferences.crowd_preference}
                   onChange={(e) => handleInputChange('crowd_preference', e.target.value)}
@@ -363,7 +365,7 @@ const handleSubmit = async () => {
                 </select>
               </div>
               <div className="input-group">
-                <label>Accommodation:</label>
+                <label>Stay</label>
                 <select
                   value={preferences.accommodation_type}
                   onChange={(e) => handleInputChange('accommodation_type', e.target.value)}
@@ -374,7 +376,7 @@ const handleSubmit = async () => {
                 </select>
               </div>
               <div className="input-group">
-                <label>Physical Difficulty:</label>
+                <label>Physical effort</label>
                 <select
                   value={preferences.physical_difficulty_preference}
                   onChange={(e) => handleInputChange('physical_difficulty_preference', e.target.value)}
@@ -403,12 +405,14 @@ const handleSubmit = async () => {
 
           {/* Cultural Activities */}
           <div className="preference-section">
-            <h3>Cultural Activities (Optional)</h3>
+            <h3>Activities <span className="optional">Optional</span></h3>
             <div className="activities-grid">
               {['festivals', 'local_food', 'crafts', 'music', 'dance', 'markets'].map(activity => (
                 <button
                   key={activity}
+                  type="button"
                   className={`activity-btn ${preferences.cultural_activities.includes(activity) ? 'selected' : ''}`}
+                  aria-pressed={preferences.cultural_activities.includes(activity)}
                   onClick={() => handleMultiSelectToggle('cultural_activities', activity)}
                 >
                   {activity.replace('_', ' ')}
@@ -417,18 +421,6 @@ const handleSubmit = async () => {
             </div>
           </div>
 
-          {/* Debug Info (can remove in production) */}
-          <div className="preference-section" style={{fontSize: '12px', color: '#666'}}>
-            <details>
-              <summary>Debug Info (Click to expand)</summary>
-              <pre>{JSON.stringify({
-                'Selected Periods': preferences.preferred_periods,
-                'Selected Dynasties': preferences.preferred_dynasties,
-                'Available Periods': suggestions.available_periods,
-                'Available Dynasties': suggestions.available_dynasties
-              }, null, 2)}</pre>
-            </details>
-          </div>
         </div>
 
         <div className="preferences-footer">
@@ -438,7 +430,7 @@ const handleSubmit = async () => {
             onClick={handleSubmit}
             disabled={isLoading || preferences.interests.length === 0}
           >
-            {isLoading ? 'Creating Route...' : 'Create My Route'}
+            {isLoading ? 'Creating route…' : 'Create my route'}
           </button>
         </div>
       </div>

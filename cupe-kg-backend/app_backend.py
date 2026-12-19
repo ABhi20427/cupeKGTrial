@@ -791,6 +791,13 @@ def get_timeline_periods():
         logger.error(f"Error fetching timeline periods: {e}")
         return jsonify({'error': 'Failed to fetch timeline periods', 'success': False}), 500
 
+def ordinal(n):
+    """1 -> '1st', 2 -> '2nd', 3 -> '3rd', 11 -> '11th', 22 -> '22nd'"""
+    n = int(n)
+    if 10 <= n % 100 <= 20:
+        return f"{n}th"
+    return f"{n}{ {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th') }"
+
 def extract_period_info(period_string):
     """
     Extract period information from period string
@@ -819,7 +826,7 @@ def extract_period_info(period_string):
             'handler': lambda match: {
                 'startYear': (int(match[0]) - 1) * 100 + 1,
                 'endYear': int(match[0]) * 100,
-                'label': f"{match[0]}th Century CE",
+                'label': f"{ordinal(match[0])} Century CE",
                 'era': 'CE'
             }
         },
@@ -843,23 +850,13 @@ def extract_period_info(period_string):
                 'era': 'CE'
             }
         },
-        # "2nd century BCE"
+        # "2nd century BCE" (also matches "3rd century BCE (with later additions)")
         {
             'regex': r'(\d{1,2})(?:st|nd|rd|th)\s*century\s*BCE',
             'handler': lambda match: {
                 'startYear': -(int(match[0]) * 100),
                 'endYear': -(int(match[0]) - 1) * 100 - 1,
-                'label': f"{match[0]}th Century BCE",
-                'era': 'BCE'
-            }
-        },
-        # Handle complex periods like "3rd century BCE (with later additions)"
-        {
-            'regex': r'(\d{1,2})(?:st|nd|rd|th)\s*century\s*BCE.*',
-            'handler': lambda match: {
-                'startYear': -(int(match[0]) * 100),
-                'endYear': -(int(match[0]) - 1) * 100 - 1,
-                'label': f"{match[0]}th Century BCE",
+                'label': f"{ordinal(match[0])} Century BCE",
                 'era': 'BCE'
             }
         }

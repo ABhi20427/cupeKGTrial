@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { MapContainer, TileLayer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import LocationMarker from '../LocationMarker/LocationMarker';
-import InfoPanel from '../InfoPanel/InfoPanel';
 import RouteVisualizer from '../RouteVisualizer/RouteVisualizer';
-import { useMapContext, MapProvider } from '../../context/MapContext';
+import { useMapContext } from '../../context/MapContext';
 import './Map.css';
 
 // Set India's coordinates and default zoom level
@@ -39,39 +38,16 @@ const AnimatedPane = () => {
   return null;
 };
 
-const MapContent = () => {
-  const { 
-    locations, 
-    selectedLocation, 
-    locationData, 
-    isLoading, 
-    selectLocation, 
+const Map = () => {
+  const {
+    locations,
+    selectedLocation,
+    selectLocation,
     selectedRoute,
-    selectRoute,
-    clearSelections,
     resetMapView
   } = useMapContext();
-  
-  const [isPanelOpen, setIsPanelOpen] = useState(false);
 
-  useEffect(() => {
-    setIsPanelOpen(!!locationData);
-  }, [locationData]);
-
-  const handleLocationClick = (location) => {
-    selectLocation(location);
-    // Cultural Intelligence can be opened manually via the button in InfoPanel or Header
-  };
-
-
-  const closePanel = () => {
-    setIsPanelOpen(false);
-    // Add a slight delay before resetting data
-    setTimeout(() => {
-      clearSelections();
-    }, 300);
-  };
-
+  // The location InfoPanel is rendered once, in App.js.
   return (
     <div className="map-container">
       <MapContainer
@@ -80,8 +56,9 @@ const MapContent = () => {
         className="map"
       >
         <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxZoom={19}
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         />
         
         {locations.map(location => (
@@ -89,7 +66,7 @@ const MapContent = () => {
             key={location.id}
             location={location}
             isSelected={selectedLocation?.id === location.id}
-            onClick={() => handleLocationClick(location)}
+            onClick={() => selectLocation(location)}
           />
         ))}
         
@@ -98,29 +75,14 @@ const MapContent = () => {
       </MapContainer>
 
       <div className="map-controls">
-        <button className="control-btn home-btn" onClick={resetMapView}>
+        <button className="control-btn home-btn" onClick={resetMapView} aria-label="Show all of India" title="Show all of India">
           <svg viewBox="0 0 24 24" width="18" height="18">
             <path fill="currentColor" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
           </svg>
         </button>
       </div>
-
-      <InfoPanel 
-        isOpen={isPanelOpen}
-        isLoading={isLoading}
-        locationData={locationData}
-        selectedLocation={selectedLocation}
-        onClose={closePanel}
-      />
     </div>
   );
-};
-
-// In your Map.jsx file, find the Map component at the bottom and replace it with this:
-
-const Map = () => {
-  // Remove the MapProvider wrapper - use the existing context from App.js
-  return <MapContent />;
 };
 
 export default Map;

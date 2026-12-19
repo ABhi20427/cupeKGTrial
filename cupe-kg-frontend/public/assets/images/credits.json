@@ -1,0 +1,107 @@
+{
+  "goa-churches": {
+    "author": "iMahesh",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Side_Elevation_of_Basilica_of_Bom_Jesus.jpg"
+  },
+  "bodh-gaya": {
+    "author": "Sumitsurai",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Votive_Stupas_-_Mahabodhi_Temple_Complex_-_Bodh_Gaya_(13).jpg"
+  },
+  "udaipur": {
+    "author": "Hirumon",
+    "license": "CC BY 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:City_Palace_Udaipur_Rajasthan_India.JPG"
+  },
+  "nalanda": {
+    "author": "Sumitsurai",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Temple_3_-_Sariputta_Stupa_-_Nalanda_Mahavihara_(10).jpg"
+  },
+  "tirupati": {
+    "author": "Nikhilb239",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tirumala_Venkateswara_temple_entrance_09062015.JPG"
+  },
+  "amritsar": {
+    "author": "Dey.sandip",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Harmandir_Sahib,_Amritsar,_India.jpg"
+  },
+  "mahabalipuram": {
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mamallapuram,_Shore_Temple,_India.jpg"
+  },
+  "belur-halebidu": {
+    "author": "Dineshkannambadi",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chennakeshava_Temple_at_Belur.jpg"
+  },
+  "thanjavur": {
+    "author": "Bernard Gagnon",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Brihadeeswarar_Temple_02.jpg"
+  },
+  "jaipur": {
+    "author": "Chainwit.",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:East_facade_Hawa_Mahal_Jaipur_from_ground_level_(July_2022)_-_img_01.jpg"
+  },
+  "madurai": {
+    "author": "Rahuljeswin",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Madurai_Meenakshi_Amman_Koil_Temple_Tower.JPG"
+  },
+  "rishikesh": {
+    "author": "McKay Savage from London, UK",
+    "license": "CC BY 2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rishikesh,_Lakshman_Jhula.jpg"
+  },
+  "kanchipuram": {
+    "author": "Pinakpani",
+    "license": "CC BY 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ekambareswarar_Temple_at_night_in_Kanchipuram_06.jpg"
+  },
+  "chidambaram": {
+    "author": "Anonymous0006",
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thillai_Nataraja_Temple_(Chidambaram_Nataraja_Temple).jpg"
+  },
+  "thiruvannamalai": {
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thiruvannamalai,_Arunachalesvara_Temple,_Annamalaiyar_Temple,_India.jpg"
+  },
+  "puri": {
+    "author": "Kalyanpuranand",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lord_Jagannath_temple_at_night.jpg"
+  },
+  "sundarbans": {
+    "author": "Kingshuk Mondal",
+    "license": "CC BY 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dense_Mangrove_Forest_of_the_Sundarban_Tiger_Reserve_during_High_Tide,_West_Bengal,_India_03.jpg"
+  },
+  "victoria-memorial": {
+    "author": "DeepanjanGhosh",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Victoria_Memorial_Kolkata_at_night.jpg"
+  },
+  "patna-golghar": {
+    "author": "Kumartheharshit",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Golghar,_Patna,_Bihar.jpg"
+  },
+  "badami": {
+    "author": "Rajeshodayanchal",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A-cave-temple-at-badami.JPG"
+  },
+  "pattadakal": {
+    "author": "Vinayaraj",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pattadakal_temple_complex_-_hamvrvb102k22_(30).jpg"
+  }
+}

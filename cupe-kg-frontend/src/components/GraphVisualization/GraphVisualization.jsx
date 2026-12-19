@@ -1,8 +1,39 @@
-// src/components/GraphVisualization/GraphVisualization.jsx
-
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useMapContext } from '../../context/MapContext';
 import './GraphVisualization.css';
+
+const DYNASTIES = [
+  'Mughal Empire', 'Vijayanagara Empire', 'Chandela Dynasty', 'Eastern Ganga Dynasty',
+  'Satavahana and Vakataka', 'Rashtrakuta Dynasty', 'Delhi Sultanate',
+];
+
+// Colours come from the design tokens so the graph follows the rest of the app.
+const readPalette = () => {
+  const css = getComputedStyle(document.documentElement);
+  const v = (name) => css.getPropertyValue(name).trim();
+  const category = {
+    religious: v('--cat-religious'),
+    historical: v('--cat-historical'),
+    cultural: v('--cat-cultural'),
+    natural: v('--cat-natural'),
+    educational: v('--cat-educational'),
+    default: v('--gallery-muted'),
+  };
+  const cycle = [category.religious, category.historical, category.cultural, category.natural,
+    category.educational, v('--gallery-accent'), category.default];
+  const dynasty = Object.fromEntries(DYNASTIES.map((d, i) => [d, cycle[i % cycle.length]]));
+  dynasty.default = category.default;
+  return {
+    category,
+    dynasty,
+    edge: { dynasty: v('--gallery-accent'), category: category.historical, cultural: category.cultural, other: v('--gallery-rule') },
+    ink: v('--gallery-ink'),
+    muted: v('--gallery-muted'),
+    bg: v('--gallery-bg'),
+    accent: v('--gallery-accent'),
+    font: v('--font-body') || 'sans-serif',
+  };
+};
 
 const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
   const canvasRef = useRef(null);
@@ -18,35 +49,18 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
   const [showLegend, setShowLegend] = useState(true);
   const [filterBy, setFilterBy] = useState('all'); // all, dynasty, category, period
   
-  const colors = {
-    dynasty: {
-      'Mughal Empire': '#ff9800',
-      'Vijayanagara Empire': '#4caf50', 
-      'Chandela Dynasty': '#9c27b0',
-      'Eastern Ganga Dynasty': '#f44336',
-      'Satavahana and Vakataka': '#00bcd4',
-      'Rashtrakuta Dynasty': '#795548',
-      'Delhi Sultanate': '#607d8b',
-      'default': '#757575'
-    },
-    category: {
-      'historical': '#3f51b5',
-      'religious': '#e91e63',
-      'cultural': '#ff9800',
-      'default': '#757575'
-    },
-    edge: 'rgba(255, 255, 255, 0.3)',
-    text: '#ffffff',
-    selectedNode: '#ffeb3b',
-    hoveredNode: '#fff'
-  };
+  const [colors, setColors] = useState(readPalette);
 
-  // Initialize graph data
   useEffect(() => {
-    if (locations.length > 0) {
+    if (isVisible) setColors(readPalette());
+  }, [isVisible]);
+
+  // Initialize graph data once the canvas exists (it is only rendered while visible)
+  useEffect(() => {
+    if (isVisible && locations.length > 0) {
       initializeGraph();
     }
-  }, [locations]);
+  }, [locations, isVisible]);
 
   // Start animation loop
   useEffect(() => {
@@ -62,6 +76,13 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
   const initializeGraph = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    // Match the drawing surface to the displayed size so clicks land on nodes.
+    const stage = canvas.parentElement;
+    if (stage && stage.clientWidth > 0 && stage.clientHeight > 0) {
+      canvas.width = stage.clientWidth;
+      canvas.height = stage.clientHeight;
+    }
 
     const centerX = canvas.width / 2;
     const centerY = canvas.height / 2;
@@ -144,7 +165,7 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
 
     // Adjust node sizes based on connections
     newNodes.forEach(node => {
-      node.radius = Math.max(20, Math.min(40, 20 + node.connections * 3));
+      node.radius = Math.max(7, Math.min(16, 6 + node.connections * 0.4));
     });
 
     setNodes(newNodes);
@@ -196,10 +217,11 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
   };
 
   const updatePhysics = () => {
-    const damping = 0.95;
-    const repulsionStrength = 2000;
-    const attractionStrength = 0.05;
-    const centeringForce = 0.02;
+    const damping = 0.85;
+    const repulsionStrength = 6000;
+    const attractionStrength = 0.002;
+    const centeringForce = 0.01;
+    const maxSpeed = 8;
 
     setNodes(prevNodes => {
       const newNodes = [...prevNodes];
@@ -226,14 +248,12 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
         
         // Attraction along edges
         edges.forEach(edge => {
+          // Both ends are pulled toward each other (dx/dy already point at the other node).
           let other = null;
-          let direction = 1;
-          
           if (edge.sourceNode.id === node.id) {
             other = edge.targetNode;
           } else if (edge.targetNode.id === node.id) {
             other = edge.sourceNode;
-            direction = -1;
           }
           
           if (other) {
@@ -244,8 +264,8 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
             
             if (distance > idealDistance) {
               const force = attractionStrength * edge.strength * (distance - idealDistance);
-              fx += (dx / distance) * force * direction;
-              fy += (dy / distance) * force * direction;
+              fx += (dx / distance) * force;
+              fy += (dy / distance) * force;
             }
           }
         });
@@ -262,8 +282,8 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
         }
         
         // Update velocity and position
-        node.vx = (node.vx + fx) * damping;
-        node.vy = (node.vy + fy) * damping;
+        node.vx = Math.max(-maxSpeed, Math.min(maxSpeed, (node.vx + fx) * damping));
+        node.vy = Math.max(-maxSpeed, Math.min(maxSpeed, (node.vy + fy) * damping));
         
         node.x += node.vx;
         node.y += node.vy;
@@ -329,23 +349,22 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
     ctx.lineTo(targetNode.x, targetNode.y);
     
     // Edge styling based on type
-    let strokeStyle = colors.edge;
-    let lineWidth = 2;
-    
+    let strokeStyle = colors.edge.other;
+    let lineWidth = 1.5;
     if (type.includes('dynasty')) {
-      strokeStyle = 'rgba(255, 152, 0, 0.6)';
-      lineWidth = 3;
+      strokeStyle = colors.edge.dynasty;
+      lineWidth = 2.5;
     } else if (type.includes('category')) {
-      strokeStyle = 'rgba(63, 81, 181, 0.4)';
-      lineWidth = 2;
+      strokeStyle = colors.edge.category;
     } else if (type.includes('cultural')) {
-      strokeStyle = 'rgba(233, 30, 99, 0.4)';
-      lineWidth = 2;
+      strokeStyle = colors.edge.cultural;
     }
-    
+
+    ctx.globalAlpha = 0.45;
     ctx.strokeStyle = strokeStyle;
     ctx.lineWidth = lineWidth * strength;
     ctx.stroke();
+    ctx.globalAlpha = 1;
   };
 
   const drawNode = (ctx, node) => {
@@ -362,55 +381,32 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
       nodeColor = colors.category[node.category] || colors.category.default;
     }
     
-    // Draw node circle
+    // Node
     ctx.beginPath();
     ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
-    
-    if (isSelected) {
-      ctx.fillStyle = colors.selectedNode;
-      ctx.shadowBlur = 20;
-      ctx.shadowColor = colors.selectedNode;
-    } else if (isHovered) {
-      ctx.fillStyle = colors.hoveredNode;
-      ctx.shadowBlur = 15;
-      ctx.shadowColor = nodeColor;
-    } else {
-      ctx.fillStyle = nodeColor;
-      ctx.shadowBlur = 10;
-      ctx.shadowColor = nodeColor;
-    }
-    
+    ctx.fillStyle = nodeColor;
+    ctx.globalAlpha = isSelected || isHovered ? 1 : 0.9;
     ctx.fill();
-    ctx.shadowBlur = 0;
-    
-    // Draw border
+    ctx.globalAlpha = 1;
+
+    // Ring: accent when selected, ink when hovered, background otherwise
     ctx.beginPath();
-    ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
-    ctx.strokeStyle = isSelected ? '#fff' : 'rgba(255, 255, 255, 0.8)';
+    ctx.arc(node.x, node.y, node.radius + (isSelected ? 3 : 0), 0, Math.PI * 2);
+    ctx.strokeStyle = isSelected ? colors.accent : isHovered ? colors.ink : colors.bg;
     ctx.lineWidth = isSelected ? 3 : 2;
     ctx.stroke();
-    
-    // Draw node label
-    ctx.fillStyle = colors.text;
-    ctx.font = `${isHovered || isSelected ? '14px' : '12px'} Arial`;
+
+    // Label beneath the node
+    ctx.fillStyle = isSelected || isHovered ? colors.ink : colors.muted;
+    ctx.font = `${isHovered || isSelected ? 600 : 500} ${isHovered || isSelected ? 13 : 11}px ${colors.font}`;
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    
-    // Text with shadow for readability
-    ctx.shadowBlur = 3;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-    ctx.fillText(node.name, node.x, node.y);
-    ctx.shadowBlur = 0;
-    
-    // Draw connection count
+    ctx.textBaseline = 'top';
+    ctx.fillText(node.name, node.x, node.y + node.radius + 6);
+
     if (isHovered || isSelected) {
-      ctx.font = '10px Arial';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-      ctx.fillText(
-        `${node.connections} connections`, 
-        node.x, 
-        node.y + node.radius + 15
-      );
+      ctx.font = `400 10px ${colors.font}`;
+      ctx.fillStyle = colors.muted;
+      ctx.fillText(`${node.connections} connections`, node.x, node.y + node.radius + 22);
     }
   };
 
@@ -524,121 +520,76 @@ const GraphVisualization = ({ isVisible, onNodeClick, onClose }) => {
 
   if (!isVisible) return null;
 
+  const selectedNode = selectedLocation && nodes.find(n => n.id === selectedLocation.id);
+  const legendColours = filterBy === 'dynasty'
+    ? DYNASTIES.map(d => [d, colors.dynasty[d]])
+    : ['religious', 'historical', 'cultural', 'natural', 'educational'].map(c => [c, colors.category[c]]);
+
   return (
-    <div className="graph-visualization">
-      <div className="graph-header">
-        <h2>Cultural Heritage Knowledge Graph</h2>
+    <div className="graph-visualization" role="dialog" aria-modal="true" aria-labelledby="graph-title">
+      <header className="graph-header">
+        <div>
+          <span className="ui-kicker graph-kicker">Knowledge graph</span>
+          <h2 id="graph-title">How the sites connect</h2>
+        </div>
         <div className="graph-controls">
-          <select 
-            value={filterBy} 
+          <select
+            value={filterBy}
             onChange={(e) => setFilterBy(e.target.value)}
             className="filter-select"
+            aria-label="Colour and filter nodes"
           >
-            <option value="all">All Connections</option>
-            <option value="dynasty">By Dynasty</option>
-            <option value="category">By Category</option>
-            <option value="period">By Period</option>
+            <option value="all">All connections</option>
+            <option value="dynasty">By dynasty</option>
+            <option value="category">By category</option>
+            <option value="period">By period</option>
           </select>
-          
-          <button onClick={() => setShowLegend(!showLegend)} className="legend-toggle">
-            {showLegend ? 'Hide' : 'Show'} Legend
+          <button onClick={() => setShowLegend(!showLegend)} className="graph-btn legend-toggle" aria-pressed={showLegend}>
+            Legend
           </button>
-          
-          <button onClick={resetView} className="reset-view">
-            Reset View
-          </button>
-          
-          <button onClick={onClose} className="close-graph">
-            ×
+          <button onClick={resetView} className="graph-btn reset-view">Reset view</button>
+          <button onClick={onClose} className="close-graph ui-icon-btn" aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
           </button>
         </div>
-      </div>
-      
-      <canvas
-        ref={canvasRef}
-        width={800}
-        height={600}
-        className="graph-canvas"
-      />
-      
-      {showLegend && (
-        <div className="graph-legend">
-          <h3>Legend</h3>
-          <div className="legend-section">
-            <h4>Node Colors ({filterBy})</h4>
-            {filterBy === 'category' && (
-              <div className="legend-items">
-                <div className="legend-item">
-                  <div className="legend-color" style={{ backgroundColor: colors.category.historical }}></div>
-                  <span>Historical</span>
-                </div>
-                <div className="legend-item">
-                  <div className="legend-color" style={{ backgroundColor: colors.category.religious }}></div>
-                  <span>Religious</span>
-                </div>
-                <div className="legend-item">
-                  <div className="legend-color" style={{ backgroundColor: colors.category.cultural }}></div>
-                  <span>Cultural</span>
-                </div>
-              </div>
-            )}
-            
-            {filterBy === 'dynasty' && (
-              <div className="legend-items">
-                {Object.entries(colors.dynasty).slice(0, -1).map(([dynasty, color]) => (
-                  <div key={dynasty} className="legend-item">
-                    <div className="legend-color" style={{ backgroundColor: color }}></div>
-                    <span>{dynasty}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          
-          <div className="legend-section">
-            <h4>Edge Types</h4>
-            <div className="legend-items">
-              <div className="legend-item">
-                <div className="legend-line" style={{ backgroundColor: 'rgba(255, 152, 0, 0.6)' }}></div>
-                <span>Dynasty</span>
-              </div>
-              <div className="legend-item">
-                <div className="legend-line" style={{ backgroundColor: 'rgba(63, 81, 181, 0.4)' }}></div>
-                <span>Category</span>
-              </div>
-              <div className="legend-item">
-                <div className="legend-line" style={{ backgroundColor: 'rgba(233, 30, 99, 0.4)' }}></div>
-                <span>Cultural</span>
-              </div>
-            </div>
-          </div>
-          
-          <div className="interaction-help">
-            <p><strong>Interactions:</strong></p>
-            <p>• Click nodes to select locations</p>
-            <p>• Drag nodes to reposition</p>
-            <p>• Drag canvas to pan view</p>
-            <p>• Scroll to zoom in/out</p>
-          </div>
-        </div>
-      )}
-      
-      <div className="graph-stats">
-        <div className="stat">
-          <span className="stat-value">{nodes.length}</span>
-          <span className="stat-label">Heritage Sites</span>
-        </div>
-        <div className="stat">
-          <span className="stat-value">{edges.length}</span>
-          <span className="stat-label">Connections</span>
-        </div>
-        {selectedLocation && (
-          <div className="stat">
-            <span className="stat-value">{nodes.find(n => n.id === selectedLocation.id)?.connections || 0}</span>
-            <span className="stat-label">Related Sites</span>
-          </div>
+      </header>
+
+      <div className="graph-stage">
+        <canvas ref={canvasRef} width={800} height={600} className="graph-canvas" />
+
+        {showLegend && (
+          <aside className="graph-legend">
+            <h3>{filterBy === 'dynasty' ? 'Dynasties' : 'Categories'}</h3>
+            <ul className="legend-items">
+              {legendColours.map(([name, colour]) => (
+                <li key={name} className="legend-item">
+                  <span className="legend-color" style={{ backgroundColor: colour }} />
+                  <span className="legend-name">{name}</span>
+                </li>
+              ))}
+            </ul>
+
+            <h3>Links</h3>
+            <ul className="legend-items">
+              <li className="legend-item"><span className="legend-line" style={{ backgroundColor: colors.edge.dynasty }} />Same dynasty</li>
+              <li className="legend-item"><span className="legend-line" style={{ backgroundColor: colors.edge.category }} />Same category</li>
+              <li className="legend-item"><span className="legend-line" style={{ backgroundColor: colors.edge.cultural }} />Shared culture</li>
+            </ul>
+
+            <p className="interaction-help">Click a site to open it. Drag to move, scroll to zoom.</p>
+          </aside>
         )}
       </div>
+
+      <footer className="graph-stats">
+        <div className="stat"><span className="stat-value">{nodes.length}</span><span className="stat-label">Sites</span></div>
+        <div className="stat"><span className="stat-value">{edges.length}</span><span className="stat-label">Connections</span></div>
+        {selectedNode && (
+          <div className="stat"><span className="stat-value">{selectedNode.connections || 0}</span><span className="stat-label">Linked to {selectedNode.name}</span></div>
+        )}
+      </footer>
     </div>
   );
 };

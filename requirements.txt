@@ -8,6 +8,7 @@ scikit-learn
 numpy
 scipy
 python-dotenv
+deep-translator
 pandas
 sentence-transformers
 textblob

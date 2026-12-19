@@ -1,5 +1,4 @@
 // cupe-kg-frontend/src/App.js
-// FIXED VERSION - Replace your entire App.js with this
 
 import React, { useState, useEffect } from 'react';
 import './i18n'; // Initialize i18n
@@ -16,23 +15,16 @@ import HistoricalView from './components/HistoricalView/HistoricalView';
 import { MapProvider, useMapContext } from './context/MapContext';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import { searchLocations } from './services/api';
-import './components/ChatInterface/ChatInterface.css';
-import './components/ChatInterface/MessageGroup.css';
-import './styles/variables.css';
-import './styles/animations.css';
 
 function AppContent() {
-  const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [theme, setTheme] = useState('light');
   const [isPanelOpen, setIsPanelOpen] = useState(false);
-  const [showTimeline, setShowTimeline] = useState(true);
   const [showGraph, setShowGraph] = useState(false);
   const [showRoutePreferences, setShowRoutePreferences] = useState(false);
   const [showNearbyPlaces, setShowNearbyPlaces] = useState(false);
   const [userLocation, setUserLocation] = useState(null);
-  const [userInterests, setUserInterests] = useState([]);
 
   // Cultural Intelligence states
   const [showCulturalIntelligence, setShowCulturalIntelligence] = useState(false);
@@ -44,14 +36,13 @@ function AppContent() {
   const [historicalLocation, setHistoricalLocation] = useState(null);
   const [historicalContext, setHistoricalContext] = useState(null);
 
-  // Get data from MapContext - THIS FIXES THE LOCATIONS ERROR
-  const { 
-    selectRoute, 
-    selectLocation, // Add selectLocation function
-    locations,     // This was missing - get locations from context
-    routes,        // This was missing - get routes from context
-    selectedRoute, // Get current route
-    selectedLocation 
+  const {
+    selectRoute,
+    selectLocation,
+    locations,
+    routes,
+    selectedRoute,
+    selectedLocation
   } = useMapContext();
 
   useEffect(() => {
@@ -92,12 +83,10 @@ function AppContent() {
 
   const handleSearch = async (query) => {
     if (!query || !query.trim()) {
-      setSearchQuery('');
       setSearchResults([]);
       return;
     }
 
-    setSearchQuery(query);
     setIsSearching(true);
     
     try {
@@ -124,9 +113,12 @@ function AppContent() {
     }
   };
 
+  useEffect(() => {
+    document.body.className = `${theme}-theme`;
+  }, [theme]);
+
   const toggleTheme = () => {
     setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
-    document.body.className = theme === 'light' ? 'dark-theme' : 'light-theme';
   };
 
 
@@ -146,21 +138,8 @@ function AppContent() {
     setShowRoutePreferences(false);
   };
 
-  const handleRouteCreated = (responseData) => {
-    console.log('New personalized route created:', responseData);
-    
-    const route = responseData;
-    
-    console.log('Route ID:', route?.id);
-    console.log('Route name:', route?.name);
-    console.log('Route path:', route?.path);
-    console.log('Route locations:', route?.locations);
-    console.log('Route color:', route?.color);
-    
+  const handleRouteCreated = (route) => {
     selectRoute(route);
-    console.log('selectRoute called with:', route);
-    
-    // Close route preferences after creating route
     setShowRoutePreferences(false);
   };
 
@@ -183,12 +162,6 @@ function AppContent() {
     setSelectedLocationForCI(null);
   };
 
-  const handleRecommendSimilar = (connection) => {
-    console.log('Recommend similar sites:', connection);
-    // Here you could create a new route based on the connection
-    // or highlight similar sites on the map
-  };
-
   // Cultural Intelligence handlers
   const handleCulturalIntelligenceToggle = (location = null) => {
     if (location || selectedLocation) {
@@ -200,6 +173,7 @@ function AppContent() {
       // No location selected, use a default or show message
       const defaultLocation = {
         id: 'default',
+        isOverview: true,
         name: 'Heritage Site Explorer',
         dynasty: 'Various Dynasties',
         period: 'Ancient to Modern',
@@ -252,16 +226,13 @@ function AppContent() {
         searchResults={searchResults}
       />
       
-      <Map searchQuery={searchQuery} />
+      <Map />
       
       <InfoPanel
         onOpen={() => setIsPanelOpen(true)}
         onClose={() => setIsPanelOpen(false)}
         onCulturalIntelligence={() => handleCulturalIntelligenceToggle()}
-        onExploreRoute={(location) => {
-          console.log('Explore route for:', location);
-          setShowRoutePreferences(true);
-        }}
+        onExploreRoute={() => setShowRoutePreferences(true)}
       />
       
       <ErrorBoundary>
@@ -269,7 +240,7 @@ function AppContent() {
       </ErrorBoundary>
       
       <Timeline 
-        isVisible={showTimeline}
+        isVisible
         onLocationSelect={handleTimelineLocationSelect}
       />
       
@@ -288,8 +259,9 @@ function AppContent() {
       <NearbyPlaces
         isVisible={showNearbyPlaces}
         currentLocation={userLocation}
-        userInterests={userInterests}
+        userInterests={[]}
         onLocationSelect={handleNearbyLocationSelect}
+        onClose={() => setShowNearbyPlaces(false)}
       />
 
       {showCulturalIntelligence && (
@@ -298,7 +270,6 @@ function AppContent() {
           currentRoute={currentRouteForCI}
           isVisible={showCulturalIntelligence}
           onClose={handleCulturalInsightClose}
-          onRecommendSimilar={handleRecommendSimilar}
         />
       )}
 

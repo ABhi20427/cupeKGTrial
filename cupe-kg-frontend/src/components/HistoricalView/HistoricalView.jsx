@@ -1,220 +1,148 @@
 import React, { useState, useEffect } from 'react';
+import SiteCover from '../SiteCover/SiteCover';
 import './HistoricalView.css';
 
+const HISTORICAL_DIR = '/assets/images/historical';
+
+const BASE_FEATURES = [
+  'Complete architectural structures',
+  'Active religious ceremonies',
+  'Bustling marketplace activity',
+  'Royal processions and festivals',
+];
+
+const DYNASTY_FEATURES = [
+  ['Mughal', ['Ornate gardens with fountains', 'Imperial court gatherings', 'Intricate marble inlay work', 'Persian-style architectural elements']],
+  ['Vijayanagara', ['Grand temple complexes', 'Stone chariot processions', 'A great bazaar trading hub', 'Royal elephant stables']],
+  ['Chola', ['Towering temple gopurams', 'Bronze sculpture workshops', 'Classical dance performances', 'Irrigation canal systems']],
+];
+
+const CULTURAL_LIFE = [
+  'Religious festivals and ceremonies',
+  'Traditional arts and crafts',
+  'Cultural performances and music',
+  'Trade and commerce',
+  'Royal patronage of the arts',
+];
+
+const siteId = (location) => location.id || location.name.toLowerCase().replace(/\s+/g, '-');
+
+// Reconstructions in order of preference; SiteCover skips files that are missing or placeholders.
+const historicalSources = (location, context) => {
+  const id = siteId(location);
+  const era = (context.era || '').toLowerCase();
+  // Era-specific files are named by dynasty (e.g. agra-mughal-prime.jpg), never by BCE/CE.
+  const eraFile = era && !['bce', 'ce', 'unknown'].includes(era) ? [`${HISTORICAL_DIR}/${id}-${era}-prime.jpg`] : [];
+  return [
+    ...eraFile,
+    `${HISTORICAL_DIR}/${id}-historical.jpg`,
+    `${HISTORICAL_DIR}/${id}-prime.jpg`,
+  ];
+};
+
+const featuresFor = (dynasty = '') => {
+  const extra = DYNASTY_FEATURES.find(([key]) => dynasty.includes(key));
+  return extra ? extra[1] : BASE_FEATURES;
+};
+
 const HistoricalView = ({ location, historicalContext, isVisible, onClose }) => {
-  const [currentImage, setCurrentImage] = useState('historical');
-  const [imageLoaded, setImageLoaded] = useState(false);
   const [comparisonMode, setComparisonMode] = useState(false);
 
   useEffect(() => {
-    setImageLoaded(false);
-    setCurrentImage('historical');
+    setComparisonMode(false);
   }, [location, historicalContext]);
+
+  useEffect(() => {
+    if (!isVisible) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isVisible, onClose]);
 
   if (!isVisible || !location || !historicalContext) return null;
 
-  const getHistoricalImagePath = () => {
-    const basePath = '/assets/images/historical';
-    const locationId = location.id || location.name.toLowerCase().replace(/\s+/g, '-');
-    const era = historicalContext.era?.toLowerCase() || 'ancient';
-    
-    // Try different historical image paths
-    const imagePaths = [
-      `${basePath}/${locationId}-${era}-prime.jpg`,
-      `${basePath}/${locationId}-historical.jpg`,
-      `${basePath}/${locationId}-prime.jpg`,
-      `${basePath}/${era}-architecture.jpg`,
-      `${basePath}/generic-${historicalContext.dynasty?.toLowerCase().replace(/\s+/g, '-')}.jpg`,
-      `${basePath}/default-historical.jpg`
-    ];
-    
-    return imagePaths[0]; // Return primary path, with fallbacks handled in onError
-  };
-
-  const getModernImagePath = () => {
-    return `/assets/images/${location.id || location.name.toLowerCase().replace(/\s+/g, '-')}.jpg`;
-  };
-
-  const getHistoricalDescription = () => {
-    const { period, dynasty, era, timeframe } = historicalContext;
-    
-    return {
-      title: `${location.name} in Its Prime (${timeframe})`,
-      description: `During the ${dynasty || 'ancient period'}, ${location.name} was at the height of its cultural and architectural significance. This visualization shows how the site would have appeared during the ${era} period, complete with original structures, vibrant community life, and cultural activities.`,
-      features: getHistoricalFeatures(),
-      culturalLife: getHistoricalCulturalLife()
-    };
-  };
-
-  const getHistoricalFeatures = () => {
-    // Generate features based on location type and dynasty
-    const baseFeatures = [
-      "Complete architectural structures",
-      "Active religious ceremonies",
-      "Bustling marketplace activity",
-      "Royal processions and festivals"
-    ];
-
-    // Add dynasty-specific features
-    if (location.dynasty?.includes('Mughal')) {
-      return [
-        ...baseFeatures,
-        "Ornate gardens with fountains",
-        "Imperial court gatherings",
-        "Intricate marble inlay work",
-        "Persian-style architectural elements"
-      ];
-    } else if (location.dynasty?.includes('Vijayanagara')) {
-      return [
-        ...baseFeatures,
-        "Grand temple complexes",
-        "Stone chariot processions",
-        "Hampi bazaar trading hub",
-        "Royal elephant stables"
-      ];
-    } else if (location.dynasty?.includes('Chola')) {
-      return [
-        ...baseFeatures,
-        "Towering temple gopurams",
-        "Bronze sculpture workshops",
-        "Classical dance performances",
-        "Irrigation canal systems"
-      ];
-    }
-
-    return baseFeatures;
-  };
-
-  const getHistoricalCulturalLife = () => {
-    return [
-      "Religious festivals and ceremonies",
-      "Traditional arts and crafts",
-      "Cultural performances and music",
-      "Ancient trade and commerce",
-      "Royal patronage of arts"
-    ];
-  };
-
-  const historicalInfo = getHistoricalDescription();
+  const { dynasty, era, timeframe } = historicalContext;
+  const sources = historicalSources(location, historicalContext);
+  const features = featuresFor(location.dynasty);
 
   return (
-    <div className={`historical-view ${isVisible ? 'visible' : ''}`}>
+    <div className="historical-view visible" role="dialog" aria-modal="true" aria-labelledby="hv-title">
       <div className="historical-view-header">
-        <button className="close-historical" onClick={onClose}>×</button>
-        <div className="view-mode-toggle">
-          <button 
+        <div className="view-mode-toggle" role="tablist">
+          <button
+            role="tab"
+            aria-selected={!comparisonMode}
             className={`mode-btn ${!comparisonMode ? 'active' : ''}`}
             onClick={() => setComparisonMode(false)}
           >
-            Historical View
+            In its prime
           </button>
-          <button 
+          <button
+            role="tab"
+            aria-selected={comparisonMode}
             className={`mode-btn ${comparisonMode ? 'active' : ''}`}
             onClick={() => setComparisonMode(true)}
           >
-            Then vs Now
+            Then and now
           </button>
         </div>
+        <button className="close-historical ui-icon-btn" onClick={onClose} aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
       </div>
 
       <div className="historical-content">
         <div className={`image-section ${comparisonMode ? 'comparison' : ''}`}>
           {!comparisonMode ? (
-            <div className="historical-image-container">
-              <img
-                src={getHistoricalImagePath()}
-                alt={`${location.name} in ${historicalContext.timeframe}`}
-                className={`historical-image ${imageLoaded ? 'loaded' : ''}`}
-                onLoad={() => setImageLoaded(true)}
-                onError={(e) => {
-                  // Fallback to default historical image
-                  e.target.src = '/assets/images/historical/default-historical.jpg';
-                }}
-              />
-              <div className="historical-overlay">
-                <div className="time-period-badge">
-                  {historicalContext.timeframe}
-                </div>
-                <div className="dynasty-badge">
-                  {location.dynasty || 'Ancient Period'}
-                </div>
-              </div>
-            </div>
+            <figure className="hv-figure">
+              <SiteCover location={location} src={sources} size="hero" className="hv-image" />
+              <figcaption className="hv-caption">
+                {timeframe}{(location.dynasty || dynasty) && ` · ${location.dynasty || dynasty}`}
+              </figcaption>
+            </figure>
           ) : (
             <div className="comparison-container">
-              <div className="comparison-panel historical">
-                <img
-                  src={getHistoricalImagePath()}
-                  alt={`${location.name} historical`}
-                  className="comparison-image"
-                  onError={(e) => {
-                    e.target.src = '/assets/images/historical/default-historical.jpg';
-                  }}
-                />
-                <div className="comparison-label historical">
-                  Prime Era ({historicalContext.timeframe})
-                </div>
-              </div>
-              <div className="comparison-panel modern">
-                <img
-                  src={getModernImagePath()}
-                  alt={`${location.name} modern`}
-                  className="comparison-image"
-                  onError={(e) => {
-                    e.target.src = '/assets/images/placeholder.jpg';
-                  }}
-                />
-                <div className="comparison-label modern">Today</div>
-              </div>
+              <figure className="comparison-panel">
+                <SiteCover location={location} src={sources} size="hero" className="hv-image" />
+                <figcaption className="comparison-label">Then · {timeframe}</figcaption>
+              </figure>
+              <figure className="comparison-panel">
+                <SiteCover location={location} size="hero" className="hv-image" />
+                <figcaption className="comparison-label">Today</figcaption>
+              </figure>
             </div>
           )}
         </div>
 
-        <div className="historical-info">
-          <h2>{historicalInfo.title}</h2>
-          <p className="historical-description">{historicalInfo.description}</p>
+        <article className="historical-info">
+          <span className="ui-kicker hv-kicker">{era ? `${era} era` : 'History'}</span>
+          <h2 id="hv-title">{location.name} in its prime</h2>
+          <p className="historical-description">
+            During the {location.dynasty || dynasty || 'ancient period'}, {location.name} was at the height of its
+            cultural and architectural significance, alive with its original structures, community life and
+            ceremony.
+          </p>
 
-          <div className="historical-features">
-            <h3>Life in the Prime Era</h3>
-            <div className="feature-grid">
-              <div className="feature-category">
-                <h4>Architectural Features</h4>
-                <ul>
-                  {historicalInfo.features.slice(0, 4).map((feature, index) => (
-                    <li key={index}>{feature}</li>
-                  ))}
-                </ul>
-              </div>
-              <div className="feature-category">
-                <h4>Cultural Life</h4>
-                <ul>
-                  {historicalInfo.culturalLife.map((activity, index) => (
-                    <li key={index}>{activity}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+          <div className="feature-grid">
+            <section>
+              <h3>Architecture</h3>
+              <ul>{features.slice(0, 4).map(f => <li key={f}>{f}</li>)}</ul>
+            </section>
+            <section>
+              <h3>Daily life</h3>
+              <ul>{CULTURAL_LIFE.map(f => <li key={f}>{f}</li>)}</ul>
+            </section>
           </div>
 
           {location.history && (
-            <div className="historical-context">
-              <h3>Historical Context</h3>
+            <section className="historical-context">
+              <h3>Background</h3>
               <p>{location.history}</p>
-            </div>
+            </section>
           )}
-
-          <div className="period-timeline">
-            <h3>Era Timeline</h3>
-            <div className="timeline-bar">
-              <div className="timeline-marker" style={{
-                left: '20%',
-                backgroundColor: historicalContext.era === 'BCE' ? '#e91e63' : '#3f51b5'
-              }}>
-                <span className="marker-label">{historicalContext.timeframe}</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        </article>
       </div>
     </div>
   );

@@ -2,6 +2,12 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import HttpApi from 'i18next-http-backend';
+import { loadScriptFont } from './utils/scriptFonts';
+
+i18n.on('languageChanged', (lng) => {
+  loadScriptFont(lng);
+  document.documentElement.lang = lng;
+});
 
 i18n
   .use(HttpApi) // Load translations using http

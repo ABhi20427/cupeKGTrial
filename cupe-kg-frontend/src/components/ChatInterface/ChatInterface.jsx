@@ -106,7 +106,7 @@ const ChatInterface = ({ isPanelOpen }) => {
       const locationMessage = {
         id: Date.now(),
         type: 'bot',
-        text: `✨ I see you're exploring ${selectedLocation.name}! This ${selectedLocation.category} site has fascinating stories to tell. What would you like to know about it?`,
+        text: `I see you're exploring ${selectedLocation.name}! This ${selectedLocation.category} site has fascinating stories to tell. What would you like to know about it?`,
         timestamp: new Date(),
         confidence: 0.9,
         suggestions: [
@@ -162,8 +162,6 @@ const ChatInterface = ({ isPanelOpen }) => {
       sendMessage(suggestion);
     }, 100);
   }, []);
-
-// ONLY CHANGE THIS SECTION IN YOUR EXISTING ChatInterface.jsx
 
   const sendMessage = useCallback(async (messageText = null) => {
     const textToSend = messageText || inputValue.trim();
@@ -227,7 +225,7 @@ const ChatInterface = ({ isPanelOpen }) => {
       const errorMessage = {
         id: Date.now() + 1,
         type: 'bot',
-        text: "🔄 I apologize, but I'm experiencing some technical difficulties. Please try asking about a specific heritage site or check your connection.",
+        text: "I apologize, but I'm experiencing some technical difficulties. Please try asking about a specific heritage site or check your connection.",
         timestamp: new Date(),
         confidence: 0.3,
         suggestions: [
@@ -245,7 +243,6 @@ const ChatInterface = ({ isPanelOpen }) => {
 
   return (
     <div className={`chat-widget ${isPanelOpen ? 'panel-open' : ''}`}>
-      {/* Glassmorphism Floating Action Button */}
       <button 
         className={`chat-toggle ${isOpen ? 'open' : ''}`} 
         onClick={toggleChat}
@@ -262,15 +259,13 @@ const ChatInterface = ({ isPanelOpen }) => {
         )}
       </button>
       
-      {/* Glassmorphism Chat Container */}
       <div className={`chat-container ${isOpen ? 'open' : ''}`}>
-        {/* Glass Header */}
         <div className="chat-header">
           <div className="chat-title">
             <svg viewBox="0 0 24 24" width="20" height="20" className="chat-icon">
               <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
             </svg>
-            <span>CuPe-KG Heritage Guide</span>
+            <span>Heritage Guide</span>
           </div>
         </div>
         
@@ -296,17 +291,16 @@ const ChatInterface = ({ isPanelOpen }) => {
             </div>
           )}
           
-          {/* Initial Suggestions with Glass Effect */}
+          {/* Initial suggestions */}
           {showSuggestions && (
             <div className="initial-suggestions">
-              <p>🌟 Explore India's incredible heritage with me:</p>
+              <p>Try asking</p>
               <div className="suggestion-buttons">
                 {suggestions.map((suggestion, index) => (
                   <button 
                     key={index}
                     className="suggestion-button"
                     onClick={() => handleSuggestionClick(suggestion)}
-                    style={{ animationDelay: `${index * 0.1}s` }}
                   >
                     {suggestion}
                   </button>
@@ -326,7 +320,7 @@ const ChatInterface = ({ isPanelOpen }) => {
           />
         </div>
         
-        {/* Enhanced Glass Input Area */}
+        {/* Input */}
         <div className={`chat-input-container ${isTyping ? 'sending' : ''}`}>
           <textarea
             ref={inputRef}

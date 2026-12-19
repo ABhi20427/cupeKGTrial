@@ -28,7 +28,7 @@ translation_cache = {}
 
 def get_cache_key(text: str, source_lang: str, target_lang: str) -> str:
     """Generate a cache key for translation"""
-    return f"{source_lang}:{target_lang}:{text[:100]}"
+    return f"{source_lang}:{target_lang}:{text}"
 
 def translate_text(text: str, target_lang: str, source_lang: str = 'en') -> str:
     """

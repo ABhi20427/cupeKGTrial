@@ -1,392 +1,102 @@
-/* MessageGroup.css - Glassmorphism Message Styling */
-
 .message-group {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
-  width: 100%;
+  gap: var(--sp-4);
 }
 
-/* Enhanced Message Animation */
 .message {
-  animation: messageFloat var(--animation-normal) cubic-bezier(0.4, 0.0, 0.2, 1) forwards;
-  animation-fill-mode: both;
-  opacity: 0;
-  transform: translateY(20px) scale(0.95);
-}
-
-@keyframes messageFloat {
-  0% {
-    opacity: 0;
-    transform: translateY(20px) scale(0.95);
-  }
-  60% {
-    opacity: 0.8;
-    transform: translateY(-2px) scale(1.02);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* Message Hover Effects */
-.message:hover .message-content {
-  transform: translateY(-1px);
-}
-
-.user-message:hover .message-content {
-  box-shadow: 
-    0 12px 40px rgba(63, 81, 181, 0.25),
-    0 6px 20px rgba(63, 81, 181, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
-.bot-message:hover .message-content {
-  box-shadow: 
-    0 12px 40px rgba(0, 0, 0, 0.12),
-    0 6px 20px rgba(0, 0, 0, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-
-/* Enhanced Confidence Indicator */
-.message-confidence {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: var(--spacing-sm);
-  padding: 3px 8px;
-  background: rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: var(--radius-lg);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  transition: all var(--animation-fast);
-}
-
-.confidence-indicator {
-  font-size: 8px;
-  line-height: 1;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
-}
-
-.confidence-text {
-  font-size: 9px;
-  font-weight: 600;
-  opacity: 0.9;
-}
-
-.confidence-indicator.high {
-  color: var(--success-color);
-  text-shadow: 0 0 8px rgba(76, 175, 80, 0.3);
-}
-
-.confidence-indicator.medium {
-  color: var(--warning-color);
-  text-shadow: 0 0 8px rgba(255, 152, 0, 0.3);
-}
-
-.confidence-indicator.low {
-  color: var(--error-color);
-  text-shadow: 0 0 8px rgba(244, 67, 54, 0.3);
-}
-
-/* Enhanced Timestamp Styling */
-.message-timestamp {
-  font-size: var(--font-size-xs);
-  font-weight: 400;
-  margin-top: 6px;
-  padding: 0 var(--spacing-sm);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  opacity: 0.8;
-  transition: opacity var(--animation-fast);
+  flex-direction: column;
+  max-width: 85%;
+  animation: chat-msg-in var(--dur-panel) var(--ease) both;
 }
 
-.user-message .message-timestamp {
-  color: rgba(255, 255, 255, 0.8);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+@keyframes chat-msg-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
 
-.bot-message .message-timestamp {
-  color: var(--text-secondary);
+.bot-message { align-self: flex-start; }
+.user-message { align-self: flex-end; align-items: flex-end; }
+
+.message-content {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-14);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
-.message:hover .message-timestamp {
-  opacity: 1;
+.message-content p { margin: 0; white-space: pre-line; }
+
+.bot-message .message-content {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-top-left-radius: var(--radius-sm);
 }
 
-.message-status {
-  margin-left: var(--spacing-xs);
-  font-size: 10px;
-  opacity: 0.7;
+.user-message .message-content {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-top-right-radius: var(--radius-sm);
 }
 
-/* Enhanced Suggestion Pills */
+.message-timestamp {
+  margin-top: var(--sp-1);
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-12);
+  color: var(--ink-faint);
+}
+
 .message-suggestions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-xs);
-  margin-top: var(--spacing-sm);
-  padding-left: var(--spacing-md);
-  animation: suggestionsSlideIn 0.6s cubic-bezier(0.4, 0.0, 0.2, 1) forwards;
-  animation-delay: 0.3s;
-  opacity: 0;
-}
-
-@keyframes suggestionsSlideIn {
-  0% {
-    opacity: 0;
-    transform: translateY(15px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
 }
 
 .suggestion-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: var(--radius-xl);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  color: var(--primary-color);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 var(--fs-12)/1.3 var(--font-body);
+  text-align: left;
   cursor: pointer;
-  transition: all var(--animation-fast) cubic-bezier(0.4, 0.0, 0.2, 1);
-  white-space: nowrap;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 
-    0 4px 16px rgba(0, 0, 0, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-
-.suggestion-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, 
-    transparent 0%, 
-    rgba(255, 255, 255, 0.4) 50%, 
-    transparent 100%);
-  transition: left 0.6s cubic-bezier(0.4, 0.0, 0.2, 1);
-}
-
-.suggestion-button:hover::before {
-  left: 100%;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .suggestion-button:hover {
-  transform: translateY(-2px) scale(1.02);
-  background: rgba(255, 255, 255, 0.25);
-  border-color: rgba(255, 255, 255, 0.4);
-  color: var(--primary-dark);
-  box-shadow: 
-    0 8px 24px rgba(0, 0, 0, 0.08),
-    0 4px 12px rgba(63, 81, 181, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
-.suggestion-button:active {
-  transform: translateY(0) scale(0.98);
-  transition-duration: 0.1s;
+/* Typing indicator */
+.typing .message-content,
+.typing-indicator {
+  display: inline-flex;
+  gap: 4px;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  border-top-left-radius: var(--radius-sm);
 }
 
-.suggestion-icon {
-  font-size: 10px;
-  opacity: 0.8;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
-  animation: sparkle 2s ease-in-out infinite;
+.typing-indicator span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+  animation: chat-typing 1.2s infinite ease-in-out;
 }
 
-@keyframes sparkle {
-  0%, 100% { 
-    opacity: 0.8; 
-    transform: scale(1); 
-  }
-  50% { 
-    opacity: 1; 
-    transform: scale(1.1); 
-  }
-}
+.typing-indicator span:nth-child(2) { animation-delay: 0.15s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
 
-/* High Confidence Message Styling */
-.message.high-confidence .message-content {
-  border-left: 3px solid var(--success-color);
-  box-shadow: 
-    0 8px 32px rgba(76, 175, 80, 0.1),
-    0 4px 16px rgba(0, 0, 0, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-
-.message.high-confidence .message-content::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 3px;
-  height: 100%;
-  background: linear-gradient(180deg, 
-    var(--success-color) 0%, 
-    rgba(76, 175, 80, 0.5) 100%);
-  border-radius: 0 0 0 var(--radius-lg);
-}
-
-/* Loading/Pending Message States */
-.message.loading .message-content {
-  opacity: 0.7;
-  animation: messagePulse 1.5s ease-in-out infinite;
-}
-
-@keyframes messagePulse {
-  0%, 100% { 
-    opacity: 0.7; 
-    transform: scale(1); 
-  }
-  50% { 
-    opacity: 0.9; 
-    transform: scale(1.01); 
-  }
-}
-
-/* Error State Styling */
-.message.error .message-content {
-  background: rgba(244, 67, 54, 0.1);
-  border: 1px solid rgba(244, 67, 54, 0.3);
-  color: var(--error-color);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.message.error .message-content::before {
-  content: '⚠️';
-  margin-right: var(--spacing-xs);
-  font-size: 12px;
-}
-
-/* Dark Theme Enhancements */
-.dark-theme .message-confidence {
-  background: rgba(0, 0, 0, 0.3);
-  border-color: rgba(255, 255, 255, 0.15);
-}
-
-.dark-theme .suggestion-button {
-  background: rgba(0, 0, 0, 0.2);
-  border-color: rgba(255, 255, 255, 0.15);
-  color: var(--primary-light);
-}
-
-.dark-theme .suggestion-button:hover {
-  background: rgba(0, 0, 0, 0.3);
-  border-color: rgba(255, 255, 255, 0.25);
-  color: var(--primary-light);
-}
-
-.dark-theme .message.high-confidence .message-content {
-  border-left-color: var(--success-color);
-  box-shadow: 
-    0 8px 32px rgba(76, 175, 80, 0.15),
-    0 4px 16px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-/* Responsive Adjustments */
-@media (max-width: 768px) {
-  .message-suggestions {
-    gap: 6px;
-  }
-  
-  .suggestion-button {
-    padding: 5px 10px;
-    font-size: 10px;
-  }
-  
-  .suggestion-icon {
-    font-size: 8px;
-  }
-  
-  .message-confidence {
-    padding: 2px 6px;
-    margin-left: 6px;
-  }
-  
-  .confidence-text {
-    font-size: 8px;
-  }
-}
-
-/* Accessibility Enhancements */
-.suggestion-button:focus-visible {
-  outline: 2px solid var(--primary-color);
-  outline-offset: 2px;
-  background: rgba(255, 255, 255, 0.3);
-}
-
-/* High Contrast Mode */
-@media (prefers-contrast: high) {
-  .message-content {
-    border: 2px solid currentColor;
-  }
-  
-  .suggestion-button {
-    border: 2px solid var(--primary-color);
-    background: rgba(255, 255, 255, 0.9);
-  }
-  
-  .confidence-indicator.high {
-    color: #00ff00;
-  }
-  
-  .confidence-indicator.medium {
-    color: #ffff00;
-  }
-  
-  .confidence-indicator.low {
-    color: #ff0000;
-  }
-}
-
-/* Reduced Motion Support */
-@media (prefers-reduced-motion: reduce) {
-  .message,
-  .message-suggestions,
-  .suggestion-button,
-  .message-confidence {
-    animation: none;
-    transition: none;
-  }
-  
-  .suggestion-button:hover {
-    transform: none;
-  }
-  
-  .suggestion-icon {
-    animation: none;
-  }
-}
-
-/* Print Styles */
-@media print {
-  .message-suggestions {
-    display: none;
-  }
-  
-  .message-confidence {
-    background: transparent;
-    border: 1px solid #ccc;
-  }
+@keyframes chat-typing {
+  0%, 60%, 100% { opacity: 0.3; transform: none; }
+  30% { opacity: 1; transform: translateY(-3px); }
 }

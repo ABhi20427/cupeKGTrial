@@ -1,632 +1,439 @@
-// cupe-kg-frontend/src/components/CulturalIntelligence/CulturalIntelligence.jsx
-// COMPLETE IMPLEMENTATION - Replace your entire file with this
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useMapContext } from '../../context/MapContext';
+import SiteCover from '../SiteCover/SiteCover';
 import './CulturalIntelligence.css';
 
-const CulturalIntelligence = ({ 
-  selectedLocation, 
-  currentRoute, 
-  isVisible, 
-  onClose,
-  onRecommendSimilar 
-}) => {
-  const [insights, setInsights] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('overview');
-  const [connectionStrength, setConnectionStrength] = useState(0);
+const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
-  useEffect(() => {
-    if (selectedLocation && isVisible) {
-      generateCulturalInsights(selectedLocation);
-    }
-  }, [selectedLocation, isVisible]);
+const CHAPTERS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'context', label: 'Historical Context' },
+  { id: 'connections', label: 'Connections' },
+  { id: 'stories', label: 'Stories & Legends' },
+  { id: 'guide', label: 'Visitor Guide' },
+];
 
-  const generateCulturalInsights = async (location) => {
-    setLoading(true);
-    try {
-      // Simulate AI-powered cultural analysis (Your BERT model would go here)
-      const culturalAnalysis = await analyzeCulturalContext(location);
-      setInsights(culturalAnalysis);
-      
-      // Calculate cultural connection strength
-      const strength = calculateCulturalConnections(location, currentRoute);
-      setConnectionStrength(strength);
-    } catch (error) {
-      console.error('Error generating cultural insights:', error);
-    } finally {
-      setLoading(false);
-    }
+const slug = (location) => location?.id || location?.name?.toLowerCase().replace(/\s+/g, '-');
+
+// ---------------------------------------------------------------------------
+// Offline fallback: used only when the /cultural-analysis endpoint fails.
+// ---------------------------------------------------------------------------
+
+const mapPeriodToEra = (period, dynasty) => {
+  if (!period) return 'ancient';
+  const p = period.toLowerCase();
+  const d = (dynasty || '').toLowerCase();
+
+  if (p.includes('bce') || p.includes('bc')) return 'ancient';
+
+  const byDynasty = [
+    ['mughal', 'mughal'], ['chola', 'chola'], ['pallava', 'chola'], ['pandyan', 'chola'],
+    ['vijayanagara', 'vijayanagara'], ['maurya', 'mauryan'], ['gupta', 'gupta'],
+    ['chalukya', 'chalukya'], ['rashtrakuta', 'rashtrakuta'], ['hoysala', 'hoysala'],
+    ['chandela', 'chandela'], ['ganga', 'ganga'], ['qutb', 'sultanate'], ['sultanate', 'sultanate'],
+    ['sikh', 'sikh'], ['british', 'british'], ['colonial', 'british'], ['modern', 'modern'],
+  ];
+  const hit = byDynasty.find(([key]) => d.includes(key));
+  if (hit) return hit[1];
+  if (p.includes('20th century') || p.includes('21st century')) return 'modern';
+
+  const century = parseInt((p.match(/(\d+)(st|nd|rd|th)/) || [])[1], 10);
+  if (century <= 6) return 'ancient';
+  if (century <= 12) return 'medieval';
+  if (century <= 18) return 'mughal';
+  if (century === 19) return 'british';
+  return 'ancient';
+};
+
+const POLITICAL = {
+  'Mughal Empire': {
+    powerStructure: 'Centralized imperial administration with Persian influences',
+    keyFigures: ['Akbar', 'Shah Jahan', 'Aurangzeb'],
+    policies: 'Religious tolerance under early Mughals, later orthodox policies',
+    militaryStrategy: 'Composite bow cavalry, gunpowder technology, fortified cities',
+  },
+  'Vijayanagara Empire': {
+    powerStructure: 'Decentralized feudal system with strong military organization',
+    keyFigures: ['Harihara I', 'Bukka Raya', 'Krishna Deva Raya'],
+    policies: 'Hindu revival, patronage of arts, trade promotion',
+    militaryStrategy: 'Elephant cavalry, fortified capital, alliance systems',
+  },
+  'Chandela Dynasty': {
+    powerStructure: 'Regional kingdom with temple-centered governance',
+    keyFigures: ['Yashovarman', 'Dhanga', 'Vidyadhara'],
+    policies: 'Temple patronage, tantric philosophy integration',
+    militaryStrategy: 'Cavalry-based armies, hill fort defenses',
+  },
+};
+
+const ECONOMIC = {
+  delhi: {
+    tradeRoutes: ['Grand Trunk Road', 'Central Asian routes', 'Deccan trade'],
+    primaryCommodities: ['Textiles', 'Spices', 'Precious metals', 'Crafts'],
+  },
+  hampi: {
+    tradeRoutes: ['Arabian Sea ports', 'Deccan plateau', 'South Indian networks'],
+    primaryCommodities: ['Diamonds', 'Spices', 'Textiles', 'Horses'],
+  },
+  'taj-mahal': {
+    tradeRoutes: ['Yamuna river trade', 'Agra-Delhi corridor'],
+    primaryCommodities: ['Marble', 'Precious stones', 'Luxury goods'],
+  },
+};
+
+const ARCHITECTURE = {
+  'taj-mahal': {
+    primaryStyle: 'Indo-Islamic (Mughal)',
+    keyFeatures: ['Onion dome', 'Minarets', 'Pietra dura inlay', 'Symmetrical gardens'],
+  },
+  hampi: {
+    primaryStyle: 'Vijayanagara Architecture',
+    keyFeatures: ['Pillared halls', 'Gopurams', 'Mandapas', 'Stone chariot'],
+  },
+  khajuraho: {
+    primaryStyle: 'Nagara (North Indian temple)',
+    keyFeatures: ['Shikhara towers', 'Sculptural panels', 'Intricate carvings'],
+  },
+};
+
+const HOOKS = {
+  'taj-mahal': "Imagine a love so profound that it created one of the world's most beautiful buildings.",
+  hampi: "Step into the ruins of what was once one of the largest cities of the medieval world.",
+  khajuraho: 'Discover temples where stone comes alive with stories of human passion and divine spirituality.',
+  varanasi: 'Enter a city older than Rome, where time seems to flow differently.',
+  konark: 'Behold a temple designed as the chariot of the Sun God, where time itself was captured in stone.',
+  delhi: 'Walk through a city that has been the seat of power for over a millennium.',
+};
+
+const buildFallbackInsights = (location) => {
+  const id = slug(location);
+  const isUnesco = (location.tags || []).includes('UNESCO Heritage');
+  return {
+    historicalContext: {
+      era: mapPeriodToEra(location.period, location.dynasty),
+      timeframe: location.period || 'Historical Period',
+      dynasty: location.dynasty || 'Regional Dynasty',
+      politicalContext: POLITICAL[location.dynasty] || {
+        powerStructure: 'Regional governance with local administrative systems',
+        keyFigures: ['Local rulers and administrators'],
+        policies: 'Cultural patronage and regional development',
+        militaryStrategy: 'Adapted to local geographical advantages',
+      },
+      economicContext: ECONOMIC[id] || {
+        tradeRoutes: ['Regional trade networks'],
+        primaryCommodities: ['Local specialties', 'Agricultural products'],
+      },
+    },
+    culturalSignificance: {
+      architecturalStyle: ARCHITECTURE[id] || {
+        primaryStyle: 'Regional architectural tradition',
+        keyFeatures: ['Local building techniques', 'Regional materials', 'Cultural motifs'],
+      },
+      artisticInfluences: `Rich artistic traditions reflecting ${location.dynasty || 'local'} cultural values and a synthesis of several artistic traditions.`,
+    },
+    modernRelevance: {
+      preservation: isUnesco
+        ? 'UNESCO World Heritage Site with active conservation programs'
+        : 'Protected monument under the Archaeological Survey of India',
+    },
+    culturalConnections: [],
+    narrativeElements: {
+      openingHook: HOOKS[id] || `Journey into the heart of ${location.name}, where history whispers through ancient stones.`,
+      keyStories: location.legends || [],
+      characterSpotlight: `The rulers and skilled artisans who created this testament to ${location.dynasty || 'ancient'} culture and craftsmanship.`,
+    },
+    explorationGuide: {
+      bestTimes: 'Early morning or late afternoon for the best light and fewer crowds',
+      photographyTips: 'Focus on architectural details and the play of light and shadow',
+      culturalEtiquette: 'Respect religious customs and dress appropriately',
+      hiddenGems: 'Look for lesser-known carvings and details often missed by visitors',
+      localInsights: 'Local guides can share oral traditions and stories',
+    },
   };
+};
 
-  // AI-powered cultural context analysis using BERT backend
-  const analyzeCulturalContext = async (location) => {
-    try {
-      console.log('CulturalIntelligence: Analyzing location:', location?.name || 'Unknown');
-      
-      const requestData = {
+const fetchInsights = async (location) => {
+  try {
+    const response = await fetch(`${API_BASE}/cultural-analysis`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
         locationId: location?.id || 'unknown',
         locationName: location?.name || 'Heritage Site',
         dynasty: location?.dynasty || 'Historical Period',
         period: location?.period || 'Ancient Times',
-        description: location?.description || 'A significant cultural heritage site'
-      };
-      
-      console.log('CulturalIntelligence: Request data prepared for:', requestData.locationName);
-      
-      const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
-      const response = await fetch(`${API_BASE}/cultural-analysis`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestData)
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const analysis = await response.json();
-      return analysis;
-    } catch (error) {
-      console.error('Error fetching cultural analysis:', error);
-      // Fallback to mock data
-      return {
-        historicalContext: {
-          era: location.period || 'Historical Period',
-          dynasty: location.dynasty || 'Regional Dynasty',
-          politicalContext: generatePoliticalContext(location),
-          economicContext: generateEconomicContext(location),
-          socialContext: generateSocialContext(location)
-        },
-        culturalSignificance: {
-          architecturalStyle: analyzeArchitecturalStyle(location),
-          artisticInfluences: analyzeArtisticInfluences(location),
-          religiousSignificance: analyzeReligiousSignificance(location),
-          culturalExchange: analyzeCulturalExchange(location)
-        },
-        modernRelevance: {
-          preservation: analyzePreservationStatus(location),
-          tourism: analyzeTourismImpact(location),
-          education: analyzeEducationalValue(location),
-          inspiration: analyzeModernInspiration(location)
-        },
-        culturalConnections: findCulturalConnections(location),
-        narrativeElements: generateNarrativeElements(location),
-        explorationGuide: generateExplorationGuide(location)
-      };
-    }
-  };
-
-  // Generate political context using cultural intelligence
-  const generatePoliticalContext = (location) => {
-    const politicalContexts = {
-      'Mughal Empire': {
-        powerStructure: 'Centralized imperial administration with Persian influences',
-        keyFigures: ['Akbar', 'Shah Jahan', 'Aurangzeb'],
-        policies: 'Religious tolerance under early Mughals, later orthodox policies',
-        militaryStrategy: 'Composite bow cavalry, gunpowder technology, fortified cities'
-      },
-      'Vijayanagara Empire': {
-        powerStructure: 'Decentralized feudal system with strong military organization',
-        keyFigures: ['Harihara I', 'Bukka Raya', 'Krishna Deva Raya'],
-        policies: 'Hindu revival, patronage of arts, trade promotion',
-        militaryStrategy: 'Elephant cavalry, fortified capital, alliance systems'
-      },
-      'Chandela Dynasty': {
-        powerStructure: 'Regional kingdom with temple-centered governance',
-        keyFigures: ['Yashovarman', 'Dhanga', 'Vidyadhara'],
-        policies: 'Temple patronage, tantric philosophy integration',
-        militaryStrategy: 'Cavalry-based armies, hill fort defenses'
-      }
-    };
-
-    const dynasty = location.dynasty || 'Regional Dynasty';
-    return politicalContexts[dynasty] || {
-      powerStructure: 'Regional governance with local administrative systems',
-      keyFigures: ['Local rulers and administrators'],
-      policies: 'Cultural patronage and regional development',
-      militaryStrategy: 'Adapted to local geographical advantages'
-    };
-  };
-
-  // Generate economic context
-  const generateEconomicContext = (location) => {
-    const economicPatterns = {
-      'delhi': {
-        tradeRoutes: ['Grand Trunk Road', 'Central Asian routes', 'Deccan trade'],
-        primaryCommodities: ['Textiles', 'Spices', 'Precious metals', 'Crafts'],
-        economicRole: 'Imperial capital and trade hub',
-        monetarySystem: 'Silver-based currency with gold reserves'
-      },
-      'hampi': {
-        tradeRoutes: ['Arabian Sea ports', 'Deccan plateau', 'South Indian networks'],
-        primaryCommodities: ['Diamonds', 'Spices', 'Textiles', 'Horses'],
-        economicRole: 'International trading metropolis',
-        monetarySystem: 'Gold pagodas and silver currency'
-      },
-      'taj-mahal': {
-        tradeRoutes: ['Yamuna river trade', 'Agra-Delhi corridor'],
-        primaryCommodities: ['Marble', 'Precious stones', 'Luxury goods'],
-        economicRole: 'Imperial center and luxury production',
-        monetarySystem: 'Mughal silver rupees'
-      }
-    };
-
-    const locationId = location.id || location.name?.toLowerCase().replace(/\s+/g, '-');
-    return economicPatterns[locationId] || {
-      tradeRoutes: ['Regional trade networks'],
-      primaryCommodities: ['Local specialties', 'Agricultural products'],
-      economicRole: 'Regional economic center',
-      monetarySystem: 'Local and regional currency systems'
-    };
-  };
-
-  // Generate social context
-  const generateSocialContext = (location) => {
-    return {
-      socialHierarchy: 'Complex caste-based society with royal patronage',
-      culturalPractices: 'Religious festivals, artistic patronage, educational institutions',
-      demographicComposition: 'Mixed religious and ethnic communities',
-      dailyLife: 'Agricultural and trade-based economy with urban centers'
-    };
-  };
-
-  // Analyze architectural style with AI insight
-  const analyzeArchitecturalStyle = (location) => {
-    const architecturalAnalysis = {
-      'taj-mahal': {
-        primaryStyle: 'Indo-Islamic (Mughal)',
-        keyFeatures: ['Onion dome', 'Minarets', 'Pietra dura inlay', 'Symmetrical gardens'],
-        innovations: ['Perfect proportional harmony', 'Color-changing marble effect'],
-        influences: ['Persian', 'Central Asian', 'Indian'],
-        globalImpact: 'Inspired Islamic architecture worldwide'
-      },
-      'hampi': {
-        primaryStyle: 'Vijayanagara Architecture',
-        keyFeatures: ['Pillared halls', 'Gopurams', 'Mandapas', 'Stone chariot'],
-        innovations: ['Musical pillars', 'Monolithic sculptures', 'Hydraulic systems'],
-        influences: ['Chalukya', 'Hoysala', 'Kakatiya'],
-        globalImpact: 'Influenced South Indian temple architecture'
-      },
-      'khajuraho': {
-        primaryStyle: 'Nagara (North Indian temple)',
-        keyFeatures: ['Shikhara towers', 'Sculptural panels', 'Erotic sculptures', 'Intricate carvings'],
-        innovations: ['Integration of tantra philosophy', 'Architectural symbolism'],
-        influences: ['Gupta', 'Post-Gupta traditions', 'Tantric philosophy'],
-        globalImpact: 'Influenced medieval Indian sculpture and temple design'
-      }
-    };
-
-    const locationId = location.id || location.name?.toLowerCase().replace(/\s+/g, '-');
-    return architecturalAnalysis[locationId] || {
-      primaryStyle: 'Regional architectural tradition',
-      keyFeatures: ['Local building techniques', 'Regional materials', 'Cultural motifs'],
-      innovations: ['Adaptation to local climate', 'Cultural integration'],
-      influences: ['Local traditions', 'Regional kingdoms'],
-      globalImpact: 'Contributed to Indian architectural diversity'
-    };
-  };
-
-  // Other helper functions (simplified for brevity)
-  const analyzeArtisticInfluences = (location) => {
-    return `Rich artistic traditions reflecting ${location.dynasty || 'local'} cultural values and synthesis of multiple artistic traditions.`;
-  };
-
-  const analyzeReligiousSignificance = (location) => {
-    return `Significant spiritual and religious importance in Indian culture, representing the integration of faith and artistry.`;
-  };
-
-  const analyzeCulturalExchange = (location) => {
-    return 'This site represents the synthesis of multiple cultural traditions, showcasing India\'s history of cultural exchange and adaptation.';
-  };
-
-  const analyzePreservationStatus = (location) => {
-    if (location.tags && location.tags.includes('UNESCO Heritage')) {
-      return 'UNESCO World Heritage Site with active conservation programs';
-    }
-    return 'Protected monument under Archaeological Survey of India';
-  };
-
-  const analyzeTourismImpact = (location) => {
-    return 'Major tourist destination contributing to local economy and cultural awareness';
-  };
-
-  const analyzeEducationalValue = (location) => {
-    return 'Serves as an open-air museum teaching art, architecture, history, and cultural studies';
-  };
-
-  const analyzeModernInspiration = (location) => {
-    return 'Continues to inspire contemporary artists, architects, and cultural practitioners worldwide';
-  };
-
-  // Find cultural connections between locations
-  const findCulturalConnections = (location) => {
-    const connections = [];
-    
-    // Mock data - in real implementation, this would use your knowledge graph
-    const mockConnections = [
-      {
-        type: 'dynasty',
-        title: `${location.dynasty || 'Historical'} Heritage Sites`,
-        locations: [
-          { name: 'Related Site 1', period: location.period },
-          { name: 'Related Site 2', period: location.period }
-        ],
-        description: `Other monuments from the ${location.dynasty || 'same'} period`,
-        strength: 'high'
-      },
-      {
-        type: 'architectural',
-        title: 'Similar Architectural Style',
-        locations: [
-          { name: 'Style Comparison Site 1', period: location.period },
-          { name: 'Style Comparison Site 2', period: location.period }
-        ],
-        description: 'Sites sharing architectural elements and design principles',
-        strength: 'medium'
-      }
-    ];
-
-    return mockConnections;
-  };
-
-  // Generate narrative elements for storytelling
-  const generateNarrativeElements = (location) => {
-    return {
-      openingHook: generateOpeningHook(location),
-      keyStories: location.legends || [
-        { title: 'Local Legend', description: 'Fascinating stories passed down through generations about this remarkable site.' }
-      ],
-      characterSpotlight: generateCharacterSpotlight(location),
-      mysteryElements: generateMysteryElements(location),
-      culturalLessons: generateCulturalLessons(location),
-      modernConnections: generateModernConnections(location)
-    };
-  };
-
-  const generateOpeningHook = (location) => {
-    const hooks = {
-      'taj-mahal': "Imagine a love so profound that it created one of the world's most beautiful buildings...",
-      'hampi': "Step into the ruins of what was once the world's second-largest medieval city...",
-      'khajuraho': "Discover temples where stone comes alive with stories of human passion and divine spirituality...",
-      'varanasi': "Enter a city older than Rome, where time seems to flow differently...",
-      'konark': "Behold a temple designed as the chariot of the Sun God, where time itself was captured in stone...",
-      'delhi': "Walk through a city that has been the seat of power for over a millennium..."
-    };
-    
-    const locationId = location.id || location.name?.toLowerCase().replace(/\s+/g, '-');
-    return hooks[locationId] || `Journey into the heart of ${location.name}, where history whispers through ancient stones...`;
-  };
-
-  const generateCharacterSpotlight = (location) => {
-    return `The visionary rulers and skilled artisans who created this magnificent testament to ${location.dynasty || 'ancient'} culture and craftsmanship.`;
-  };
-
-  const generateMysteryElements = (location) => {
-    return 'Archaeological mysteries and hidden details that continue to fascinate researchers and visitors alike.';
-  };
-
-  const generateCulturalLessons = (location) => {
-    return [
-      'Religious tolerance and cultural synthesis',
-      'Artistic excellence through royal patronage',
-      'Integration of spiritual and material worlds',
-      'Preservation of cultural heritage for future generations'
-    ];
-  };
-
-  const generateModernConnections = (location) => {
-    return 'This heritage site continues to influence modern Indian identity, artistic expression, and cultural pride.';
-  };
-
-  const generateExplorationGuide = (location) => {
-    return {
-      bestTimes: 'Early morning or late afternoon for optimal lighting and fewer crowds',
-      photographyTips: 'Focus on architectural details and play of light and shadow',
-      culturalEtiquette: 'Respect religious customs and dress appropriately',
-      hiddenGems: 'Look for lesser-known carvings and architectural details often missed by tourists',
-      localInsights: 'Engage with local guides who can share oral traditions and stories'
-    };
-  };
-
-  // Calculate cultural connection strength
-  const calculateCulturalConnections = (location, route) => {
-    if (!route || !route.locations) return Math.floor(Math.random() * 50) + 30; // Mock calculation
-    
-    let strength = 0;
-    
-    route.locations.forEach(routeLoc => {
-      // Dynasty connections
-      if (routeLoc.dynasty === location.dynasty) strength += 30;
-      
-      // Period overlap
-      if (routeLoc.period && location.period && routeLoc.period === location.period) strength += 20;
-      
-      // Category similarity
-      if (routeLoc.category === location.category) strength += 15;
-      
-      // Tag overlap
-      const commonTags = (routeLoc.tags || []).filter(tag => 
-        (location.tags || []).includes(tag)
-      );
-      strength += commonTags.length * 5;
+        description: location?.description || 'A significant cultural heritage site',
+      }),
     });
-    
-    return Math.min(strength, 100); // Cap at 100%
-  };
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.warn('Cultural analysis unavailable, using offline summary:', error.message);
+    return buildFallbackInsights(location);
+  }
+};
+
+// Related sites from the loaded locations: same dynasty first, then same category.
+const findRelatedSites = (location, locations) => {
+  if (!location) return [];
+  const others = locations.filter(l => l.id !== location.id);
+  const groups = [];
+  if (location.dynasty) {
+    const sameDynasty = others.filter(l => l.dynasty === location.dynasty);
+    if (sameDynasty.length) {
+      groups.push({ title: `Also built under the ${location.dynasty}`, locations: sameDynasty.slice(0, 4) });
+    }
+  }
+  const shown = new Set(groups.flatMap(g => g.locations.map(l => l.id)));
+  const sameCategory = others.filter(l => l.category === location.category && !shown.has(l.id));
+  if (sameCategory.length) {
+    groups.push({ title: `Other ${location.category} sites`, locations: sameCategory.slice(0, 4) });
+  }
+  return groups;
+};
+
+// Strength of a site's ties to the current route, 0–100.
+const routeConnectionStrength = (location, route) => {
+  if (!route?.locations?.length) return null;
+  let strength = 0;
+  route.locations.forEach(r => {
+    if (r.dynasty && r.dynasty === location.dynasty) strength += 30;
+    if (r.period && r.period === location.period) strength += 20;
+    if (r.category === location.category) strength += 15;
+    strength += (r.tags || []).filter(t => (location.tags || []).includes(t)).length * 5;
+  });
+  return Math.min(strength, 100);
+};
+
+// ---------------------------------------------------------------------------
+
+const CulturalIntelligence = ({ selectedLocation, currentRoute, isVisible, onClose }) => {
+  const { locations, selectLocation } = useMapContext();
+  const [insights, setInsights] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [activeChapter, setActiveChapter] = useState('overview');
+
+  useEffect(() => {
+    if (!selectedLocation || !isVisible) return undefined;
+    let cancelled = false;
+    setLoading(true);
+    fetchInsights(selectedLocation).then(result => {
+      if (!cancelled) { setInsights(result); setLoading(false); }
+    });
+    return () => { cancelled = true; };
+  }, [selectedLocation, isVisible]);
+
+  useEffect(() => {
+    if (!isVisible) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isVisible, onClose]);
+
+  const related = useMemo(() => findRelatedSites(selectedLocation, locations), [selectedLocation, locations]);
+  const strength = useMemo(
+    () => (selectedLocation ? routeConnectionStrength(selectedLocation, currentRoute) : null),
+    [selectedLocation, currentRoute]
+  );
 
   if (!isVisible) return null;
 
+  const location = selectedLocation || { name: 'Heritage Site' };
+  const sub = [location.period, location.dynasty].filter(Boolean).join(' · ');
+
+  const openSite = (site) => {
+    onClose();
+    selectLocation(site);
+  };
+
   return (
-    <div className="cultural-intelligence-overlay">
-      <div className="cultural-intelligence-panel">
-        <div className="ci-header">
-          <h2>Cultural Intelligence: {selectedLocation?.name || 'Heritage Site'}</h2>
-          <div className="connection-strength">
-            <span>Route Connection: </span>
-            <div className="strength-bar">
-              <div 
-                className="strength-fill" 
-                style={{ width: `${connectionStrength}%` }}
-              ></div>
-            </div>
-            <span>{connectionStrength}%</span>
-          </div>
-          <button className="close-btn" onClick={onClose}>✕</button>
-        </div>
+    <div className="cultural-intelligence-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <article className="cultural-intelligence-panel" role="dialog" aria-modal="true" aria-labelledby="ci-title">
+        <header className="ci-header">
+          <SiteCover
+            location={location}
+            src={location.isOverview ? [] : undefined}
+            size="hero"
+            showCredit
+            className="ci-cover"
+          >
+            <span className="ui-kicker ci-kicker">Cultural Intelligence</span>
+            <h2 id="ci-title" className="ci-title">{location.name}</h2>
+            {sub && <p className="ci-sub">{sub}</p>}
+          </SiteCover>
+          <button className="close-btn ui-icon-btn" onClick={onClose} aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        </header>
 
-        <div className="ci-tabs">
-          <button 
-            className={`tab ${activeTab === 'overview' ? 'active' : ''}`}
-            onClick={() => setActiveTab('overview')}
-          >
-            Overview
-          </button>
-          <button 
-            className={`tab ${activeTab === 'context' ? 'active' : ''}`}
-            onClick={() => setActiveTab('context')}
-          >
-            Historical Context
-          </button>
-          <button 
-            className={`tab ${activeTab === 'connections' ? 'active' : ''}`}
-            onClick={() => setActiveTab('connections')}
-          >
-            Cultural Connections
-          </button>
-          <button 
-            className={`tab ${activeTab === 'stories' ? 'active' : ''}`}
-            onClick={() => setActiveTab('stories')}
-          >
-            Stories & Legends
-          </button>
-          <button 
-            className={`tab ${activeTab === 'guide' ? 'active' : ''}`}
-            onClick={() => setActiveTab('guide')}
-          >
-            Exploration Guide
-          </button>
-        </div>
-
-        <div className="ci-content">
-          {loading ? (
-            <div className="loading-state">
-              <div className="ai-thinking">
-                <div className="thinking-dots">
-                  <span></span><span></span><span></span>
-                </div>
-                <p>AI analyzing cultural context...</p>
+        <div className="ci-body">
+          <nav className="ci-toc" aria-label="Chapters">
+            {CHAPTERS.map((c, i) => (
+              <button
+                key={c.id}
+                className={`tab ci-toc-item ${activeChapter === c.id ? 'active' : ''}`}
+                onClick={() => setActiveChapter(c.id)}
+                aria-current={activeChapter === c.id ? 'true' : undefined}
+              >
+                <span className="ci-toc-num">{String(i + 1).padStart(2, '0')}</span>
+                {c.label}
+              </button>
+            ))}
+            {strength !== null && (
+              <div className="connection-strength">
+                <span className="ci-meta-label">Ties to your route</span>
+                <div className="strength-bar"><div className="strength-fill" style={{ width: `${strength}%` }} /></div>
+                <span className="ci-meta-value">{strength}%</span>
               </div>
-            </div>
-          ) : (
-            <div className="content-sections">
-              {activeTab === 'overview' && insights && (
-                <OverviewSection insights={insights} location={selectedLocation} />
-              )}
-              {activeTab === 'context' && insights && (
-                <ContextSection insights={insights.historicalContext} />
-              )}
-              {activeTab === 'connections' && insights && (
-                <ConnectionsSection 
-                  connections={insights.culturalConnections} 
-                  onRecommendSimilar={onRecommendSimilar}
-                />
-              )}
-              {activeTab === 'stories' && insights && (
-                <StoriesSection narratives={insights.narrativeElements} />
-              )}
-              {activeTab === 'guide' && insights && (
-                <GuideSection guide={insights.explorationGuide} />
-              )}
-            </div>
-          )}
+            )}
+          </nav>
+
+          <div className="ci-content">
+            {loading || !insights ? (
+              <div className="loading-state">
+                <span className="ui-spinner" />
+                <p>Reading the record…</p>
+              </div>
+            ) : (
+              <>
+                {activeChapter === 'overview' && <OverviewSection insights={insights} />}
+                {activeChapter === 'context' && <ContextSection context={insights.historicalContext} />}
+                {activeChapter === 'connections' && <ConnectionsSection groups={related} onOpen={openSite} />}
+                {activeChapter === 'stories' && <StoriesSection narratives={insights.narrativeElements} />}
+                {activeChapter === 'guide' && <GuideSection guide={insights.explorationGuide} />}
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      </article>
     </div>
   );
 };
 
-// Component sections
-const OverviewSection = ({ insights, location }) => (
-  <div className="overview-section">
-    <div className="significance-grid">
-      <div className="significance-card">
-        <h4>Architectural Significance</h4>
-        <p><strong>Style:</strong> {insights.culturalSignificance.architecturalStyle.primaryStyle}</p>
-        <h5>Key Features:</h5>
-        <ul>
-          {insights.culturalSignificance.architecturalStyle.keyFeatures.map((feature, index) => (
-            <li key={index}>{feature}</li>
+// ---------------------------------------------------------------------------
+// Chapters
+// ---------------------------------------------------------------------------
+
+const Chapter = ({ title, children }) => (
+  <section className="ci-chapter">
+    <h3 className="ci-chapter-title">{title}</h3>
+    {children}
+  </section>
+);
+
+const OverviewSection = ({ insights }) => {
+  const arch = insights.culturalSignificance?.architecturalStyle || {};
+  const ctx = insights.historicalContext || {};
+  return (
+    <Chapter title="Overview">
+      <p className="ci-lede">{insights.narrativeElements?.openingHook}</p>
+      <dl className="ci-facts">
+        <div><dt>Style</dt><dd>{arch.primaryStyle}</dd></div>
+        <div><dt>Era</dt><dd className="ci-cap">{ctx.era}</dd></div>
+        <div><dt>Dynasty</dt><dd>{ctx.dynasty}</dd></div>
+        <div><dt>Status</dt><dd>{insights.modernRelevance?.preservation}</dd></div>
+      </dl>
+      {arch.keyFeatures?.length > 0 && (
+        <>
+          <h4 className="ci-subhead">Key features</h4>
+          <ul className="ci-list">{arch.keyFeatures.map(f => <li key={f}>{f}</li>)}</ul>
+        </>
+      )}
+      <p>{insights.culturalSignificance?.artisticInfluences}</p>
+    </Chapter>
+  );
+};
+
+const ContextSection = ({ context }) => {
+  const pol = context?.politicalContext || {};
+  const eco = context?.economicContext || {};
+  return (
+    <Chapter title="Historical Context">
+      <h4 className="ci-subhead">Power and politics</h4>
+      <p>{pol.powerStructure}</p>
+      <dl className="ci-facts">
+        <div><dt>Key figures</dt><dd>{(pol.keyFigures || []).join(', ')}</dd></div>
+        <div><dt>Policies</dt><dd>{pol.policies}</dd></div>
+        <div><dt>Military</dt><dd>{pol.militaryStrategy}</dd></div>
+      </dl>
+      <div className="ci-columns">
+        <div>
+          <h4 className="ci-subhead">Trade routes</h4>
+          <ul className="ci-list">{(eco.tradeRoutes || []).map(r => <li key={r}>{r}</li>)}</ul>
+        </div>
+        <div>
+          <h4 className="ci-subhead">Goods traded</h4>
+          <ul className="ci-list">{(eco.primaryCommodities || []).map(c => <li key={c}>{c}</li>)}</ul>
+        </div>
+      </div>
+    </Chapter>
+  );
+};
+
+const ConnectionsSection = ({ groups, onOpen }) => (
+  <Chapter title="Connections">
+    {groups.length === 0 && <p>No closely related sites are in the collection yet.</p>}
+    {groups.map(group => (
+      <div key={group.title} className="connection-group">
+        <h4 className="ci-subhead">{group.title}</h4>
+        <ul className="ci-related">
+          {group.locations.map(site => (
+            <li key={site.id}>
+              <button className="ci-related-item" onClick={() => onOpen(site)}>
+                <SiteCover location={site} size="thumb" />
+                <span className="ci-related-text">
+                  <span className="ci-related-name">{site.name}</span>
+                  <span className="ci-related-period">{site.period}</span>
+                </span>
+              </button>
+            </li>
           ))}
         </ul>
       </div>
-      
-      <div className="significance-card">
-        <h4>Historical Importance</h4>
-        <p><strong>Era:</strong> {insights.historicalContext.era}</p>
-        <p><strong>Dynasty:</strong> {insights.historicalContext.dynasty}</p>
-        <p>{insights.historicalContext.politicalContext.powerStructure}</p>
-      </div>
-      
-      <div className="significance-card">
-        <h4>Cultural Impact</h4>
-        <p>{insights.culturalSignificance.artisticInfluences}</p>
-        <div className="impact-metrics">
-          <span className="metric">
-            <strong>Preservation:</strong> {insights.modernRelevance.preservation}
-          </span>
-        </div>
-      </div>
-    </div>
-    
-    <div className="ai-insights">
-      <h4>🤖 AI Cultural Analysis</h4>
-      <div className="insight-cards">
-        <div className="insight-card">
-          <h5>Unique Features</h5>
-          <p>AI has identified distinctive elements that set this site apart from others in the region.</p>
-        </div>
-        <div className="insight-card">
-          <h5>Cultural Synthesis</h5>
-          <p>This location represents a convergence of multiple cultural traditions and influences.</p>
-        </div>
-      </div>
-    </div>
-  </div>
+    ))}
+  </Chapter>
 );
 
-const ContextSection = ({ insights }) => (
-  <div className="context-section">
-    <div className="context-timeline">
-      <h4>Political Context</h4>
-      <div className="context-details">
-        <p><strong>Power Structure:</strong> {insights.politicalContext.powerStructure}</p>
-        <p><strong>Key Figures:</strong> {insights.politicalContext.keyFigures.join(', ')}</p>
-        <p><strong>Policies:</strong> {insights.politicalContext.policies}</p>
-        <p><strong>Military Strategy:</strong> {insights.politicalContext.militaryStrategy}</p>
-      </div>
-    </div>
-    
-    <div className="economic-context">
-      <h4>Economic Context</h4>
-      <div className="economic-grid">
-        <div className="economic-item">
-          <h5>Trade Routes</h5>
-          <ul>
-            {insights.economicContext.tradeRoutes.map((route, index) => (
-              <li key={index}>{route}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="economic-item">
-          <h5>Primary Commodities</h5>
-          <ul>
-            {insights.economicContext.primaryCommodities.map((commodity, index) => (
-              <li key={index}>{commodity}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </div>
-  </div>
-);
-
-const ConnectionsSection = ({ connections, onRecommendSimilar }) => (
-  <div className="connections-section">
-    <h4>Cultural Network Analysis</h4>
-    {connections.length > 0 ? connections.map((connection, index) => (
-      <div key={index} className={`connection-group ${connection.strength}`}>
-        <div className="connection-header">
-          <h5>{connection.title}</h5>
-          <span className={`strength-badge ${connection.strength}`}>
-            {connection.strength} connection
-          </span>
-        </div>
-        <p>{connection.description}</p>
-        <div className="connected-locations">
-          {connection.locations.map((loc, locIndex) => (
-            <div key={locIndex} className="connected-location">
-              <span className="location-name">{loc.name}</span>
-              <span className="location-period">{loc.period}</span>
-            </div>
-          ))}
-        </div>
-        {onRecommendSimilar && (
-          <button 
-            className="explore-connection-btn"
-            onClick={() => onRecommendSimilar(connection)}
-          >
-            Explore Similar Sites
-          </button>
-        )}
-      </div>
-    )) : (
-      <p>No direct cultural connections found with other sites in the current database.</p>
-    )}
-  </div>
-);
-
-const StoriesSection = ({ narratives }) => (
-  <div className="stories-section">
-    <div className="narrative-hook">
-      <h4>Opening Story</h4>
-      <p className="hook-text">{narratives.openingHook}</p>
-    </div>
-    
-    <div className="key-stories">
-      <h4>Legends & Stories</h4>
-      {narratives.keyStories.length > 0 ? narratives.keyStories.map((story, index) => (
-        <div key={index} className="story-card">
-          <h5>{story.title || 'Local Legend'}</h5>
-          <p className="story-description">{story.description || story}</p>
-        </div>
-      )) : (
-        <div className="story-card">
-          <h5>Cultural Heritage</h5>
-          <p className="story-description">Local legends and stories are being researched for this location.</p>
-        </div>
+const StoriesSection = ({ narratives }) => {
+  const stories = narratives?.keyStories || [];
+  return (
+    <Chapter title="Stories & Legends">
+      <p className="ci-lede">{narratives?.openingHook}</p>
+      {stories.length === 0 && <p>Local legends for this site are still being collected.</p>}
+      {stories.map((story, i) => (
+        <figure key={i} className="story-card">
+          <blockquote>{story.description || story}</blockquote>
+          {story.title && <figcaption>{story.title}</figcaption>}
+        </figure>
+      ))}
+      {narratives?.characterSpotlight && (
+        <>
+          <h4 className="ci-subhead">The makers</h4>
+          <p>{narratives.characterSpotlight}</p>
+        </>
       )}
-    </div>
-    
-    <div className="character-spotlight">
-      <h4>Character Spotlight</h4>
-      <p>{narratives.characterSpotlight}</p>
-    </div>
-  </div>
-);
+    </Chapter>
+  );
+};
+
+const GUIDE_LABELS = [
+  ['bestTimes', 'When to go'],
+  ['photographyTips', 'Photography'],
+  ['culturalEtiquette', 'Etiquette'],
+  ['hiddenGems', 'Easy to miss'],
+  ['localInsights', 'Local knowledge'],
+];
 
 const GuideSection = ({ guide }) => (
-  <div className="guide-section">
-    <h4>AI-Recommended Exploration</h4>
-    <div className="exploration-tips">
-      <div className="tip-category">
-        <h5>Best Photography Times</h5>
-        <p>{guide.bestTimes}</p>
-      </div>
-      
-      <div className="tip-category">
-        <h5>Photography Tips</h5>
-        <p>{guide.photographyTips}</p>
-      </div>
-      
-      <div className="tip-category">
-        <h5>Cultural Etiquette</h5>
-        <p>{guide.culturalEtiquette}</p>
-      </div>
-      
-      <div className="tip-category">
-        <h5>Hidden Gems</h5>
-        <p>{guide.hiddenGems}</p>
-      </div>
-      
-      <div className="tip-category">
-        <h5>Local Insights</h5>
-        <p>{guide.localInsights}</p>
-      </div>
-    </div>
-  </div>
+  <Chapter title="Visitor Guide">
+    <dl className="ci-facts ci-facts--stacked">
+      {GUIDE_LABELS.filter(([k]) => guide?.[k]).map(([k, label]) => (
+        <div key={k}><dt>{label}</dt><dd>{guide[k]}</dd></div>
+      ))}
+    </dl>
+  </Chapter>
 );
 
 export default CulturalIntelligence;

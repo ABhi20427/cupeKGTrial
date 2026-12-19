@@ -1,0 +1,119 @@
+.site-cover {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+  isolation: isolate;
+}
+
+.site-cover--hero { width: 100%; height: 100%; min-height: 220px; }
+.site-cover--card { width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius-sm); }
+.site-cover--thumb { width: 56px; height: 56px; flex-shrink: 0; border-radius: var(--radius-sm); }
+
+.site-cover__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  animation: site-cover-in var(--dur-panel) var(--ease);
+}
+
+@keyframes site-cover-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Legibility scrim for text laid over a hero photo — the one gradient in the system. */
+.site-cover--hero.site-cover--photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--cover-scrim);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.site-cover__overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  padding: var(--sp-5);
+  color: var(--on-photo);
+}
+
+/* ---------- Typographic cover ---------- */
+
+.site-cover--typographic { --cover-bg: var(--cat-default); background-color: var(--cover-bg); }
+.site-cover--cat-religious { --cover-bg: var(--cat-religious); }
+.site-cover--cat-historical { --cover-bg: var(--cat-historical); }
+.site-cover--cat-cultural { --cover-bg: var(--cat-cultural); }
+.site-cover--cat-natural { --cover-bg: var(--cat-natural); }
+.site-cover--cat-educational { --cover-bg: var(--cat-educational); }
+
+.site-cover--typographic::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 14px,
+    var(--on-photo) 14px 15px
+  );
+  opacity: 0.09;
+  z-index: 0;
+}
+
+.site-cover__type {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--sp-5);
+  color: var(--on-photo);
+}
+
+.site-cover--hero .site-cover__type { justify-content: flex-start; padding-top: var(--sp-7); }
+
+.site-cover__type-name {
+  font: 600 var(--fs-28)/1.1 var(--font-display);
+  letter-spacing: -0.01em;
+  opacity: 0.35;
+}
+
+.site-cover--hero .site-cover__type-name { font-size: var(--fs-48); }
+.site-cover--card .site-cover__type-name { font-size: var(--fs-22); opacity: 0.9; }
+
+.site-cover__type-period {
+  margin-top: var(--sp-2);
+  font: 500 var(--fs-14)/1.3 var(--font-body);
+  opacity: 0.35;
+}
+
+.site-cover__type-initial {
+  align-self: center;
+  font: 600 var(--fs-28)/1 var(--font-display);
+}
+
+.site-cover--thumb .site-cover__type { padding: 0; align-items: center; }
+
+/* ---------- Credit ---------- */
+
+.site-cover__credit {
+  position: absolute;
+  right: var(--sp-2);
+  bottom: var(--sp-1);
+  z-index: 3;
+  max-width: 70%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 400 10px/1.4 var(--font-body);
+  color: var(--on-photo-muted);
+  text-decoration: none;
+  opacity: 0.75;
+}
+
+.site-cover__credit:hover { opacity: 1; text-decoration: underline; }

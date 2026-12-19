@@ -1,234 +1,151 @@
-// src/components/NearbyPlaces/NearbyPlaces.jsx
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import SiteCover from '../SiteCover/SiteCover';
 import './NearbyPlaces.css';
 
-const NearbyPlaces = ({ currentLocation, userInterests, onLocationSelect, isVisible }) => {
+const AVAILABLE_INTERESTS = [
+  'historical', 'religious', 'architectural', 'cultural',
+  'archaeological', 'royal_heritage', 'ancient_temples',
+  'forts_palaces', 'unesco_sites',
+];
+
+const label = (s) => s.replace(/_/g, ' ');
+
+const NearbyPlaces = ({ currentLocation, userInterests, onLocationSelect, isVisible, onClose }) => {
   const [nearbyPlaces, setNearbyPlaces] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [radius, setRadius] = useState(50);
   const [selectedInterests, setSelectedInterests] = useState(userInterests || []);
 
-  useEffect(() => {
-    if (isVisible && currentLocation) {
-      fetchNearbyPlaces();
-    }
-  }, [isVisible, currentLocation, radius, selectedInterests]);
-
-  const fetchNearbyPlaces = async () => {
+  const fetchNearbyPlaces = useCallback(async () => {
     if (!currentLocation) return;
-
     setIsLoading(true);
     try {
-      const interestsParam = selectedInterests.length > 0 
-        ? `&interests=${selectedInterests.join(',')}`
-        : '';
-      
+      const interestsParam = selectedInterests.length ? `&interests=${selectedInterests.join(',')}` : '';
       const response = await fetch(
         `/api/nearby-places?lat=${currentLocation.lat}&lng=${currentLocation.lng}&radius=${radius}${interestsParam}`
       );
-      
-      if (response.ok) {
-        const data = await response.json();
-        setNearbyPlaces(data.nearby_places);
-      } else {
-        console.error('Failed to fetch nearby places');
-      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      setNearbyPlaces(data.nearby_places || []);
     } catch (error) {
       console.error('Error fetching nearby places:', error);
+      setNearbyPlaces([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [currentLocation, radius, selectedInterests]);
 
-  const handleInterestToggle = (interest) => {
-    setSelectedInterests(prev => 
-      prev.includes(interest)
-        ? prev.filter(i => i !== interest)
-        : [...prev, interest]
+  useEffect(() => {
+    if (isVisible) fetchNearbyPlaces();
+  }, [isVisible, fetchNearbyPlaces]);
+
+  const toggleInterest = (interest) => {
+    setSelectedInterests(prev =>
+      prev.includes(interest) ? prev.filter(i => i !== interest) : [...prev, interest]
     );
   };
-
-  const handleLocationClick = (place) => {
-    onLocationSelect(place.location);
-  };
-
-  const getDistanceColor = (distance) => {
-    if (distance < 20) return '#10b981'; // Green
-    if (distance < 40) return '#f59e0b'; // Yellow
-    return '#ef4444'; // Red
-  };
-
-  const getInterestMatchBadge = (score) => {
-    if (score > 0.8) return { text: 'Perfect Match', color: '#10b981' };
-    if (score > 0.6) return { text: 'Great Match', color: '#3b82f6' };
-    if (score > 0.4) return { text: 'Good Match', color: '#f59e0b' };
-    return { text: 'Partial Match', color: '#6b7280' };
-  };
-
-  const availableInterests = [
-    'historical', 'religious', 'architectural', 'cultural', 
-    'archaeological', 'royal_heritage', 'ancient_temples', 
-    'forts_palaces', 'unesco_sites'
-  ];
 
   if (!isVisible) return null;
 
   return (
-    <div className="nearby-places-panel">
-      <div className="panel-header">
-        <h3>🎯 Nearby Historical Places</h3>
-        <div className="location-info">
-          📍 {currentLocation ? 
-            `${currentLocation.lat.toFixed(3)}, ${currentLocation.lng.toFixed(3)}` : 
-            'No location set'}
+    <aside className="nearby-places-panel" aria-label="Nearby places">
+      <header className="nearby-header">
+        <div>
+          <span className="ui-kicker">Around you</span>
+          <h3>Nearby heritage</h3>
+          <p className="nearby-coords">
+            {currentLocation
+              ? `${currentLocation.lat.toFixed(3)}, ${currentLocation.lng.toFixed(3)}`
+              : 'Location not shared'}
+          </p>
         </div>
-      </div>
+        {onClose && (
+          <button className="ui-icon-btn nearby-close" onClick={onClose} aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
+      </header>
 
-      <div className="filters-section">
-        <div className="radius-control">
-          <label>Search Radius: {radius} km</label>
+      <div className="nearby-filters">
+        <label className="nearby-radius">
+          <span className="nearby-filter-label">Within <strong>{radius} km</strong></span>
           <input
             type="range"
             min="10"
             max="200"
             step="10"
             value={radius}
-            onChange={(e) => setRadius(parseInt(e.target.value))}
-            className="radius-slider"
+            onChange={(e) => setRadius(parseInt(e.target.value, 10))}
           />
-        </div>
+        </label>
 
-        <div className="interests-filter">
-          <label>Filter by Interests:</label>
-          <div className="interests-chips">
-            {availableInterests.map(interest => (
-              <button
-                key={interest}
-                className={`interest-chip ${selectedInterests.includes(interest) ? 'selected' : ''}`}
-                onClick={() => handleInterestToggle(interest)}
-              >
-                {interest.replace('_', ' ')}
-              </button>
-            ))}
-          </div>
+        <div className="nearby-interests">
+          {AVAILABLE_INTERESTS.map(interest => (
+            <button
+              key={interest}
+              type="button"
+              className={`nearby-chip ${selectedInterests.includes(interest) ? 'selected' : ''}`}
+              aria-pressed={selectedInterests.includes(interest)}
+              onClick={() => toggleInterest(interest)}
+            >
+              {label(interest)}
+            </button>
+          ))}
         </div>
       </div>
 
       <div className="places-list">
         {isLoading && (
-          <div className="loading-state">
-            <div className="spinner"></div>
-            <p>Discovering nearby places...</p>
+          <div className="nearby-state">
+            <span className="ui-spinner" />
+            <p>Looking around…</p>
           </div>
         )}
 
-        {!isLoading && nearbyPlaces.length === 0 && currentLocation && (
-          <div className="empty-state">
-            <div className="empty-icon">🏛️</div>
-            <p>No historical places found within {radius}km</p>
-            <small>Try increasing the search radius or adjusting your interests</small>
+        {!isLoading && !currentLocation && (
+          <div className="nearby-state">
+            <p>Allow location access to see heritage sites near you.</p>
           </div>
         )}
 
-        {!isLoading && nearbyPlaces.map((place, index) => {
-          const matchBadge = getInterestMatchBadge(place.interest_match);
-          
-          return (
-            <div 
-              key={index} 
-              className="place-card"
-              onClick={() => handleLocationClick(place)}
-            >
-              <div className="place-header">
-                <h4>{place.location.name}</h4>
-                <div className="place-badges">
-                  <span 
-                    className="distance-badge"
-                    style={{ backgroundColor: getDistanceColor(place.distance_km) }}
-                  >
-                    {place.distance_km} km
-                  </span>
-                  {selectedInterests.length > 0 && (
-                    <span 
-                      className="match-badge"
-                      style={{ backgroundColor: matchBadge.color }}
-                    >
-                      {matchBadge.text}
-                    </span>
-                  )}
-                </div>
-              </div>
+        {!isLoading && currentLocation && nearbyPlaces.length === 0 && (
+          <div className="nearby-state">
+            <p>No sites within {radius} km. Try a wider radius or fewer interests.</p>
+          </div>
+        )}
 
-              <p className="place-description">
-                {place.location.description?.length > 120 
-                  ? `${place.location.description.substring(0, 120)}...`
-                  : place.location.description}
-              </p>
-
-              <div className="place-details">
-                {place.location.period && (
-                  <div className="detail-item">
-                    <span className="detail-label">Period:</span>
-                    <span className="detail-value">{place.location.period}</span>
-                  </div>
-                )}
-                {place.location.dynasty && (
-                  <div className="detail-item">
-                    <span className="detail-label">Dynasty:</span>
-                    <span className="detail-value">{place.location.dynasty}</span>
-                  </div>
-                )}
-                {place.location.category && (
-                  <div className="detail-item">
-                    <span className="detail-label">Type:</span>
-                    <span className="detail-value">{place.location.category}</span>
-                  </div>
-                )}
-              </div>
-
-              {place.location.tags && place.location.tags.length > 0 && (
-                <div className="place-tags">
-                  {place.location.tags.slice(0, 3).map(tag => (
-                    <span key={tag} className="tag">{tag}</span>
-                  ))}
-                  {place.location.tags.length > 3 && (
-                    <span className="tag more">+{place.location.tags.length - 3}</span>
-                  )}
-                </div>
+        {!isLoading && nearbyPlaces.map(place => (
+          <button
+            key={place.location.id || place.location.name}
+            type="button"
+            className="place-card"
+            onClick={() => onLocationSelect(place.location)}
+          >
+            <SiteCover location={place.location} size="thumb" />
+            <span className="place-text">
+              <span className="place-name">{place.location.name}</span>
+              <span className="place-meta">
+                <span className="place-distance">{place.distance_km} km</span>
+                {place.location.period && <span> · {place.location.period}</span>}
+              </span>
+              {place.location.category && (
+                <span className={`ui-chip place-category place-category--${place.location.category}`}>
+                  {place.location.category}
+                </span>
               )}
-
-              <div className="place-actions">
-                <button className="view-details-btn">
-                  View Details
-                </button>
-                <button className="add-to-route-btn">
-                  Add to Route
-                </button>
-              </div>
-            </div>
-          );
-        })}
+            </span>
+          </button>
+        ))}
       </div>
 
-      {nearbyPlaces.length > 0 && (
-        <div className="panel-footer">
-          <p>Found {nearbyPlaces.length} places within {radius}km</p>
-          <button className="create-route-from-nearby" onClick={() => {
-            // Create route from selected nearby places
-            const routeData = {
-              interests: selectedInterests,
-              max_travel_days: Math.ceil(nearbyPlaces.length / 3),
-              start_location: currentLocation,
-              max_distance_km: radius
-            };
-            // Trigger route creation with these places
-          }}>
-            Create Route from These Places
-          </button>
-        </div>
+      {nearbyPlaces.length > 0 && !isLoading && (
+        <footer className="nearby-footer">
+          {nearbyPlaces.length} {nearbyPlaces.length === 1 ? 'site' : 'sites'} within {radius} km
+        </footer>
       )}
-    </div>
+    </aside>
   );
 };
 
