@@ -1,0 +1,13 @@
+venv
+.venv
+node_modules
+__pycache__
+cupe-kg-frontend/build
+cupe-kg-frontend/e2e/shots
+cupe-kg-backend/tests
+papers
+docs
+_cleanup_backup
+*.log
+.claude
+.env

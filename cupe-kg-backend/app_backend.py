@@ -34,10 +34,8 @@ except ImportError:
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.StreamHandler(),
-        logging.FileHandler('app.log')
-    ]
+    # Serverless hosts (Vercel) have a read-only filesystem, so log to a file only when running locally.
+    handlers=[logging.StreamHandler()] + ([] if os.environ.get('VERCEL') else [logging.FileHandler('app.log')])
 )
 logger = logging.getLogger(__name__)
 

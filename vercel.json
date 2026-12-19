@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd cupe-kg-frontend && npm ci",
+  "buildCommand": "cd cupe-kg-frontend && CI=false npm run build",
+  "outputDirectory": "cupe-kg-frontend/build",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "cupe-kg-backend/{app_backend.py,config.py,data/**,models/**,services/**}",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

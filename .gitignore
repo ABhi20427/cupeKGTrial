@@ -34,3 +34,6 @@ cupe-kg-frontend/e2e/shots/
 # Local backups and personal drafts
 _cleanup_backup/
 papers/
+.vercel
+.env*
+!.env.example

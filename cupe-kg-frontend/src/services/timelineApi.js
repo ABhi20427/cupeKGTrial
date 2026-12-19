@@ -4,7 +4,7 @@
 class TimelineApiService {
   constructor() {
     // Get base URL from environment or default to current origin
-    this.baseUrl = process.env.REACT_APP_API_URL || '';
+    this.baseUrl = ''; // same origin: dev proxy locally, /api function on Vercel
     this.timeoutMs = 10000; // 10 second timeout
   }
 

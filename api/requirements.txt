@@ -1,0 +1,8 @@
+# Only what the deployed API imports (the full ML stack in the root requirements.txt is not needed).
+flask
+flask-cors
+python-dotenv
+numpy
+scipy
+scikit-learn
+deep-translator

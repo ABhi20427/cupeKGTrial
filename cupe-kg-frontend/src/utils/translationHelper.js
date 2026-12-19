@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:5000';
+// Same-origin: the dev server proxies /api to Flask, and on Vercel /api is the Python function.
+const API_BASE_URL = '';
 
 // Cache for translations to avoid repeated API calls
 const translationCache = new Map();
