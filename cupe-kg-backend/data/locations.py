@@ -1009,7 +1009,455 @@ def get_expanded_locations():
         }
     ],
     "tags": ["Vijayanagara Empire", "Hanging Pillar", "Veerabhadra Temple", "Monolithic Nandi", "Andhra Pradesh Heritage"]
-}
+},
 
+{
+    "id": "red-fort",
+    "name": "Red Fort",
+    "description": "Mughal imperial fortress-palace of red sandstone in the heart of Old Delhi",
+    "coordinates": {"lat": 28.6562, "lng": 77.2410},
+    "category": "historical",
+    "history": "The Red Fort (Lal Qila) was built by Mughal emperor Shah Jahan between 1639 and 1648 when he moved his capital from Agra to the new city of Shahjahanabad. Designed by Ustad Ahmad Lahauri, also credited with the Taj Mahal, it served as the main residence of the Mughal emperors for nearly 200 years. After the 1857 uprising the British exiled the last emperor, Bahadur Shah Zafar, and turned much of the fort into a garrison. On 15 August 1947 Jawaharlal Nehru raised the Indian flag above its Lahori Gate, and the Prime Minister has addressed the nation from its ramparts every Independence Day since.",
+    "period": "1639 CE - 1857 CE",
+    "dynasty": "Mughal Empire",
+    "culturalFacts": [
+        "A UNESCO World Heritage Site since 2007, inscribed as the Red Fort Complex",
+        "Its walls stretch about 2.5 km and rise up to 33 metres on the city side",
+        "The Diwan-i-Khas once held the jewelled Peacock Throne, carried off by Nadir Shah in 1739",
+        "A channel of water called the Nahr-i-Bihisht (Stream of Paradise) once ran through the palace pavilions",
+        "The Prime Minister hoists the national flag here every Independence Day"
+    ],
+    "legends": [
+        {
+            "title": "If There Is Paradise on Earth",
+            "description": "A Persian couplet inscribed in the Diwan-i-Khas reads 'If there is paradise on earth, it is this, it is this, it is this.' Courtiers said the emperor's private hall, with its silver ceiling and inlaid marble, truly matched those words."
+        },
+        {
+            "title": "The Lost Peacock Throne",
+            "description": "Legend holds that the Peacock Throne took seven years to make and cost twice as much as the Taj Mahal. After Nadir Shah carried it to Persia in 1739 it vanished, and stories say it was broken up, its gems scattered across the royal treasuries of the world."
+        }
+    ],
+    "tags": ["UNESCO Heritage", "Mughal", "Fort", "Indo-Islamic Architecture", "Independence Day"]
+},
+
+{
+    "id": "humayuns-tomb",
+    "name": "Humayun's Tomb",
+    "description": "Garden tomb of the Mughal emperor Humayun and the forerunner of the Taj Mahal",
+    "coordinates": {"lat": 28.5933, "lng": 77.2507},
+    "category": "historical",
+    "history": "Humayun's Tomb was commissioned around 1565 by Empress Bega Begum, Humayun's widow, nine years after his death, and completed in 1572. Designed by the Persian architect Mirak Mirza Ghiyas, it was the first garden tomb on the Indian subcontinent and the first to use red sandstone on such a scale. Its charbagh garden, double dome and raised platform set the pattern for later Mughal tombs, most famously the Taj Mahal. The complex holds over 150 graves of the Mughal family, earning it the name 'dormitory of the Mughals'.",
+    "period": "1565 CE - 1572 CE",
+    "dynasty": "Mughal Empire",
+    "culturalFacts": [
+        "A UNESCO World Heritage Site since 1993",
+        "The first garden tomb in India, laid out as a Persian charbagh divided by water channels",
+        "Its double dome rises about 42 metres and inspired the Taj Mahal",
+        "In 1857 the last Mughal emperor, Bahadur Shah Zafar, took refuge here before his capture by the British",
+        "A major restoration completed in 2013 brought back the original gardens and lime plaster"
+    ],
+    "legends": [
+        {
+            "title": "The Emperor Who Fell on the Stairs",
+            "description": "Humayun died in 1556 after slipping on the steep stairs of his library at Sher Mandal when he heard the call to prayer. Storytellers say a man who had lost and regained an empire was undone by a single step."
+        }
+    ],
+    "tags": ["UNESCO Heritage", "Mughal", "Mausoleum", "Garden Tomb", "Indo-Islamic Architecture"]
+},
+
+{
+    "id": "india-gate",
+    "name": "India Gate",
+    "description": "War memorial arch on Kartavya Path in New Delhi honouring Indian soldiers of the First World War",
+    "coordinates": {"lat": 28.6129, "lng": 77.2295},
+    "category": "historical",
+    "history": "India Gate, originally the All India War Memorial, was designed by Sir Edwin Lutyens and built between 1921 and 1931. It commemorates around 74,000 soldiers of the British Indian Army who died in the First World War and the Third Anglo-Afghan War, and over 13,000 of their names are inscribed on its walls. In 1972 the Amar Jawan Jyoti, an eternal flame, was placed beneath the arch to honour soldiers who fell in the 1971 war; in 2022 it was merged with the flame at the new National War Memorial nearby.",
+    "period": "1921 CE - 1931 CE",
+    "dynasty": "British Raj",
+    "culturalFacts": [
+        "The arch stands 42 metres tall and is modelled on Roman triumphal arches",
+        "Over 13,000 soldiers' names are carved into its walls",
+        "It stands at the end of Kartavya Path (formerly Rajpath), the route of the Republic Day parade",
+        "The National War Memorial, opened in 2019, stands just to its east",
+        "A statue of Netaji Subhas Chandra Bose was installed under the nearby canopy in 2022"
+    ],
+    "legends": [
+        {
+            "title": "The Empty Canopy",
+            "description": "For decades the sandstone canopy behind the arch stood empty after a statue of King George V was removed in 1968. Delhiites debated for years whose statue should fill it, until Netaji Subhas Chandra Bose was finally placed there in 2022."
+        }
+    ],
+    "tags": ["War Memorial", "Lutyens' Delhi", "British Raj", "Republic Day", "Colonial Architecture"]
+},
+
+{
+    "id": "lotus-temple",
+    "name": "Lotus Temple",
+    "description": "Bahá'í House of Worship in Delhi shaped like a blooming lotus flower",
+    "coordinates": {"lat": 28.5535, "lng": 77.2588},
+    "category": "religious",
+    "history": "The Lotus Temple was completed in 1986 as the Bahá'í House of Worship for the Indian subcontinent. Designed by Iranian-Canadian architect Fariborz Sahba, it is made of 27 free-standing marble-clad 'petals' arranged in clusters of three to form nine sides, in keeping with Bahá'í temple design. Open to people of every faith, it has become one of the most visited buildings in the world and has won many architectural awards.",
+    "period": "1986 CE - Present",
+    "dynasty": "Modern India",
+    "culturalFacts": [
+        "Made of 27 petals clad in white Pentelic marble from Greece",
+        "The central hall seats about 2,500 people and has no idols, pictures or sermons",
+        "Open to visitors of all faiths, in keeping with Bahá'í teachings on the unity of religions",
+        "Nine pools around the building help cool the interior naturally",
+        "Often counted among the most visited buildings in the world"
+    ],
+    "legends": [
+        {
+            "title": "A Flower for Every Faith",
+            "description": "The architect chose the lotus because it is sacred to Hindus, Buddhists and Jains alike, rising pure from muddy water. The building was meant to show that all paths lead to the same truth, and silence is its only ritual."
+        }
+    ],
+    "tags": ["Bahá'í Faith", "Modern Architecture", "Interfaith", "Lotus", "Delhi"]
+},
+
+{
+    "id": "fatehpur-sikri",
+    "name": "Fatehpur Sikri",
+    "description": "Akbar's red sandstone capital city near Agra, abandoned soon after it was built",
+    "coordinates": {"lat": 27.0945, "lng": 77.6679},
+    "category": "historical",
+    "history": "Fatehpur Sikri was founded by Mughal emperor Akbar in 1571 at the village of Sikri, where the Sufi saint Salim Chishti had foretold the birth of his heir. It served as the Mughal capital from 1571 to 1585 and was the setting for Akbar's Ibadat Khana debates among scholars of many faiths. The city was largely abandoned after 1585, probably owing to water shortages and Akbar's campaigns in the north-west, which preserved its palaces and mosque almost intact.",
+    "period": "1571 CE - 1585 CE",
+    "dynasty": "Mughal Empire",
+    "culturalFacts": [
+        "A UNESCO World Heritage Site since 1986",
+        "The Buland Darwaza, at about 54 metres, is one of the tallest gateways in the world",
+        "The Panch Mahal is a five-storey pavilion of open columns, each floor smaller than the one below",
+        "The white marble tomb of Salim Chishti draws pilgrims who tie threads to its screens when making a wish",
+        "Its buildings blend Persian, Hindu and Jain styles, reflecting Akbar's policy of tolerance"
+    ],
+    "legends": [
+        {
+            "title": "The Saint's Promise",
+            "description": "Childless Akbar walked to Sikri to seek the blessing of Salim Chishti, who promised him three sons. When his son was born in 1569 Akbar named him Salim, the future Jahangir, and built a whole city around the saint's home in gratitude."
+        },
+        {
+            "title": "The Living Chessboard",
+            "description": "In the Pachisi Court, a game board is laid into the paving. Legend says Akbar played on it using slave girls in bright clothes as the pieces."
+        }
+    ],
+    "tags": ["UNESCO Heritage", "Mughal", "Abandoned City", "Akbar", "Indo-Islamic Architecture"]
+},
+
+{
+    "id": "somnath",
+    "name": "Somnath Temple",
+    "description": "Seaside temple in Gujarat revered as the first of the twelve Jyotirlinga shrines of Shiva",
+    "coordinates": {"lat": 20.8880, "lng": 70.4013},
+    "category": "religious",
+    "history": "Somnath on the Saurashtra coast is regarded as the first of Shiva's twelve Jyotirlingas. The temple was destroyed and rebuilt many times, most famously after Mahmud of Ghazni's raid in 1025 CE, after which it was rebuilt by the Chaulukya (Solanki) king Bhima I and later rulers. After Independence, Sardar Vallabhbhai Patel led its reconstruction in the Chaulukya (Maru-Gurjara) style, and President Rajendra Prasad consecrated the new temple in 1951.",
+    "period": "Ancient - Present (rebuilt 1951 CE)",
+    "dynasty": "Chaulukya (Solanki) dynasty",
+    "culturalFacts": [
+        "The first of the twelve Jyotirlinga shrines of Shiva",
+        "The Baan Stambh (arrow pillar) by the sea notes that there is no land in a straight line between it and Antarctica",
+        "The present temple was rebuilt from 1947 under Sardar Vallabhbhai Patel and consecrated in 1951",
+        "It stands near the Triveni Sangam, where three rivers meet the Arabian Sea",
+        "Nearby Bhalka Tirtha is believed to be where Lord Krishna left his earthly body"
+    ],
+    "legends": [
+        {
+            "title": "The Moon God's Penance",
+            "description": "The Moon god Soma was cursed by his father-in-law Daksha to wane away. He prayed to Shiva at this spot, and Shiva eased the curse so that the moon waxes and wanes. In gratitude Soma built a temple of gold here, giving the place its name, Somnath, 'Lord of the Moon'."
+        }
+    ],
+    "tags": ["Jyotirlinga", "Shiva Temple", "Pilgrimage", "Gujarat Heritage", "Arabian Sea"]
+},
+
+{
+    "id": "dwarkadhish",
+    "name": "Dwarkadhish Temple",
+    "description": "Temple of Lord Krishna as King of Dwarka, one of the Char Dham pilgrimage sites",
+    "coordinates": {"lat": 22.2376, "lng": 68.9674},
+    "category": "religious",
+    "history": "The Dwarkadhish Temple in Dwarka, Gujarat, is dedicated to Krishna as the king of Dwarka, the city he is said to have founded after leaving Mathura. Tradition holds that the first shrine was built by Krishna's great-grandson Vajranabha, while the present five-storey temple of limestone and sand dates mainly to the 15th and 16th centuries. Marine archaeologists have found submerged stone structures off the Dwarka coast, which many link to the legend of the drowned city.",
+    "period": "15th - 16th century CE (tradition: far older)",
+    "dynasty": "Various Gujarat kingdoms",
+    "culturalFacts": [
+        "One of the four Char Dham abodes and one of the seven sacred cities (Sapta Puri)",
+        "The five-storey main shrine rests on 72 pillars and rises about 78 metres",
+        "The temple flag, decorated with the sun and moon, is changed several times a day",
+        "Pilgrims enter by the Swarga Dwar (gate of heaven) and leave by the Moksha Dwar (gate of liberation)",
+        "Adi Shankaracharya founded the Dwaraka Sharada Peetham monastery here"
+    ],
+    "legends": [
+        {
+            "title": "The City Swallowed by the Sea",
+            "description": "The Mahabharata tells that after Krishna departed from the world, the sea rose and swallowed his golden city of Dwarka. Divers have since found stone walls and anchors under the waters off the coast, keeping the legend alive."
+        }
+    ],
+    "tags": ["Char Dham", "Krishna", "Sapta Puri", "Pilgrimage", "Gujarat Heritage"]
+},
+
+{
+    "id": "kanyakumari",
+    "name": "Kanyakumari",
+    "description": "Southernmost tip of mainland India, where three seas meet",
+    "coordinates": {"lat": 8.0883, "lng": 77.5385},
+    "category": "religious",
+    "history": "Kanyakumari, once known as Cape Comorin, sits where the Arabian Sea, the Bay of Bengal and the Indian Ocean meet. Its Bhagavathy Amman temple, dedicated to the virgin goddess Kanya Kumari, is mentioned in ancient texts and was ruled at different times by the Cholas, Pandyas, the Vijayanagara Empire and the kingdom of Travancore. In 1892 Swami Vivekananda meditated on a rock offshore, where the Vivekananda Rock Memorial was built in 1970; the 133-foot Thiruvalluvar statue beside it was unveiled in 2000.",
+    "period": "Ancient - Present",
+    "dynasty": "Chola, Pandya, Travancore",
+    "culturalFacts": [
+        "The only place in India where you can watch the sun rise and set over the sea",
+        "The Thiruvalluvar statue stands 133 feet tall, one foot for each chapter of the Tirukkural",
+        "A glass-floored bridge opened in 2024 links the Vivekananda Rock and the Thiruvalluvar statue",
+        "On full-moon evenings the moonrise and sunset can be seen at the same moment",
+        "Some of Mahatma Gandhi's ashes were kept here before immersion; the Gandhi Mandapam marks the spot"
+    ],
+    "legends": [
+        {
+            "title": "The Goddess Who Waited",
+            "description": "The goddess Kanya Kumari was to marry Shiva at midnight. The gods, knowing that only a virgin goddess could defeat the demon Banasura, tricked Shiva into thinking dawn had broken, so he turned back. The wedding feast of rice turned into the multicoloured sands of the shore, and the goddess remains here, still waiting."
+        }
+    ],
+    "tags": ["Land's End", "Three Seas", "Vivekananda Rock", "Pilgrimage", "Tamil Nadu Heritage"]
+},
+
+{
+    "id": "birla-mandir",
+    "name": "Birla Mandir, Hyderabad",
+    "description": "White marble hilltop temple to Lord Venkateswara overlooking Hyderabad",
+    "coordinates": {"lat": 17.4062, "lng": 78.4691},
+    "category": "religious",
+    "history": "The Birla Mandir in Hyderabad was built by the Birla Foundation over ten years and opened in 1976. It stands on the 85-metre Naubath Pahad hill and is made of about 2,000 tons of white Rajasthani marble. Its architecture blends south Indian Dravidian, Rajasthani and Utkala (Odisha) styles, and it is dedicated to Lord Venkateswara, with a 3.4-metre granite idol modelled on the one at Tirumala.",
+    "period": "1966 CE - 1976 CE",
+    "dynasty": "Modern India",
+    "culturalFacts": [
+        "Built of about 2,000 tons of white Makrana marble from Rajasthan",
+        "There are no bells, as the founders wanted the temple to be a place of quiet meditation",
+        "Its tower blends Dravidian, Rajasthani and Odia temple styles",
+        "The hilltop gives views over Hussain Sagar lake and the Buddha statue",
+        "It was opened in 1976 by Swami Ranganathananda of the Ramakrishna Mission"
+    ],
+    "legends": [
+        {
+            "title": "The Hill of Drums",
+            "description": "Naubath Pahad, the temple's hill, takes its name from the naubat drums that the Qutb Shahi rulers had beaten from its top to announce royal decrees to the city below. Today the hill is known for silence instead."
+        }
+    ],
+    "tags": ["Venkateswara", "Marble Temple", "Modern Architecture", "Hyderabad", "Telangana Heritage"]
+},
+
+{
+    "id": "golconda",
+    "name": "Golconda Fort",
+    "description": "Hilltop citadel near Hyderabad, seat of the Qutb Shahi sultans and the old diamond trade",
+    "coordinates": {"lat": 17.3833, "lng": 78.4011},
+    "category": "historical",
+    "history": "Golconda began as a mud fort of the Kakatiya kings in the 13th century and was rebuilt in granite by the Bahmani Sultanate and then the Qutb Shahi dynasty, who made it their capital from 1518. The kingdom grew rich from the diamond mines of the region, and stones such as the Koh-i-Noor and the Hope Diamond are traced to the Golconda trade. In 1687 the Mughal emperor Aurangzeb took the fort after an eight-month siege, ending Qutb Shahi rule.",
+    "period": "13th century CE - 1687 CE",
+    "dynasty": "Kakatiya dynasty, Qutb Shahi dynasty",
+    "culturalFacts": [
+        "The fort's outer wall runs for about 10 km and has eight gateways",
+        "A hand clap under the dome of the Fateh Darwaza can be heard at the Bala Hissar pavilion about a kilometre away",
+        "Golconda was the world's main source of diamonds until the 18th century",
+        "The Koh-i-Noor, Hope and Darya-i-Noor diamonds are all traced to the Golconda mines",
+        "The Qutb Shahi Tombs nearby hold seven of the dynasty's rulers"
+    ],
+    "legends": [
+        {
+            "title": "The Shepherd's Hill",
+            "description": "The name Golconda comes from 'Golla Konda', the shepherd's hill. Legend says a shepherd boy found an idol on the rocky hill and told the Kakatiya king, who built a mud fort around the holy spot."
+        },
+        {
+            "title": "The Bribed Gatekeeper",
+            "description": "Aurangzeb's army besieged the fort for eight months without success. The story goes that the fort finally fell only when a traitor, Abdullah Khan Pani, opened a gate at night in exchange for a bribe."
+        }
+    ],
+    "tags": ["Fort", "Qutb Shahi", "Diamonds", "Acoustics", "Telangana Heritage"]
+},
+
+{
+    "id": "charminar",
+    "name": "Charminar",
+    "description": "Four-minaret monument and mosque at the heart of old Hyderabad",
+    "coordinates": {"lat": 17.3616, "lng": 78.4747},
+    "category": "historical",
+    "history": "The Charminar was built in 1591 by Muhammad Quli Qutb Shah, fifth sultan of the Qutb Shahi dynasty, when he founded the new city of Hyderabad. Popular accounts say it marked the end of a deadly plague. The square monument has four grand arches facing the cardinal directions and four 56-metre minarets, with a small mosque on its top floor. It became the symbol of Hyderabad, with the bustling Laad Bazaar of bangle sellers spreading around it.",
+    "period": "1591 CE",
+    "dynasty": "Qutb Shahi dynasty",
+    "culturalFacts": [
+        "Each of the four minarets is about 56 metres tall with a double balcony",
+        "The top floor holds a mosque, said to be one of the oldest in Hyderabad",
+        "A clock was added to each of the four faces in 1889",
+        "The Laad Bazaar around it is famous for lacquer bangles and pearls",
+        "Its name means 'four minarets', and it has become the best-known symbol of Hyderabad"
+    ],
+    "legends": [
+        {
+            "title": "The Secret Tunnel",
+            "description": "Locals tell of a secret tunnel running from the Charminar to Golconda Fort, built so the sultan and his family could escape in a siege. No such tunnel has ever been found."
+        },
+        {
+            "title": "A Monument for the Plague's End",
+            "description": "Muhammad Quli Qutb Shah is said to have prayed for the end of a plague ravaging his city and vowed to build a mosque at the very spot where he prayed. The Charminar was built there when the plague ended."
+        }
+    ],
+    "tags": ["Qutb Shahi", "Mosque", "Indo-Islamic Architecture", "Hyderabad", "Telangana Heritage"]
+},
+
+{
+    "id": "chittorgarh",
+    "name": "Chittorgarh Fort",
+    "description": "Vast Rajput hill fort in Rajasthan, symbol of Mewar's courage and sacrifice",
+    "coordinates": {"lat": 24.8879, "lng": 74.6467},
+    "category": "historical",
+    "history": "Chittorgarh was the capital of the Mewar kingdom for about 800 years, from the 8th century under Bappa Rawal until 1568. It was besieged three times: by Alauddin Khalji in 1303, by Bahadur Shah of Gujarat in 1535, and by the Mughal emperor Akbar in 1567-68. After each defeat the women of the fort committed jauhar rather than face capture. Rana Kumbha built the Vijay Stambha (Tower of Victory) in the 15th century to mark his victory over the Malwa sultan.",
+    "period": "7th century CE - 1568 CE",
+    "dynasty": "Rajput (Guhila and Sisodia) of Mewar",
+    "culturalFacts": [
+        "One of the largest forts in India, covering about 280 hectares on a 180-metre hill",
+        "Part of the Hill Forts of Rajasthan UNESCO World Heritage Site since 2013",
+        "The nine-storey Vijay Stambha is covered in carvings of Hindu gods",
+        "The 12th-century Kirti Stambha (Tower of Fame) is dedicated to the Jain Tirthankara Adinath",
+        "The fort holds the Meera temple, linked to the saint-poet Meerabai"
+    ],
+    "legends": [
+        {
+            "title": "Rani Padmini's Reflection",
+            "description": "Legend, made famous by the 16th-century poem Padmavat, says Alauddin Khalji desired Queen Padmini after glimpsing her reflection in a mirror. When the fort fell, she and the women of Chittor chose jauhar rather than surrender. Historians debate whether Padmini existed, but the story is central to Rajput memory."
+        },
+        {
+            "title": "Meerabai's Devotion",
+            "description": "The princess-poet Meerabai, married into the Mewar royal family, gave her whole devotion to Krishna. Legend says that when her in-laws sent her poison, she drank it and it turned to nectar."
+        }
+    ],
+    "tags": ["UNESCO Heritage", "Rajput", "Hill Fort", "Mewar", "Rajasthan Heritage"]
+},
+
+{
+    "id": "jaisalmer",
+    "name": "Jaisalmer Fort",
+    "description": "Golden sandstone 'living fort' rising from the Thar Desert",
+    "coordinates": {"lat": 26.9124, "lng": 70.9128},
+    "category": "historical",
+    "history": "Jaisalmer Fort was founded in 1156 by the Bhati Rajput ruler Rawal Jaisal on Trikuta hill in the Thar Desert. The city prospered on the caravan routes linking India with Persia, Arabia and Central Asia, and its merchants built the richly carved havelis that still stand. The rise of sea trade and the Partition of 1947 cut off these routes, but the fort remains one of the few in the world where a quarter of the town's people still live inside its walls.",
+    "period": "1156 CE - Present",
+    "dynasty": "Bhati Rajputs",
+    "culturalFacts": [
+        "One of the largest fully preserved fortified cities in the world, with about 3,000 people living inside",
+        "Part of the Hill Forts of Rajasthan UNESCO World Heritage Site",
+        "Its yellow sandstone turns honey-gold at sunset, giving it the name Sonar Quila (Golden Fort)",
+        "Patwon ki Haveli is a cluster of five merchants' mansions with intricately carved facades",
+        "The fort holds seven Jain temples built between the 12th and 15th centuries"
+    ],
+    "legends": [
+        {
+            "title": "Krishna's Prophecy",
+            "description": "Local tradition says Lord Krishna told Arjuna that one of his descendants would one day build a kingdom on Trikuta hill. The Bhati Rajputs claim descent from Krishna's Yadava clan, and Rawal Jaisal fulfilled the prophecy."
+        }
+    ],
+    "tags": ["UNESCO Heritage", "Rajput", "Living Fort", "Thar Desert", "Rajasthan Heritage"]
+},
+
+{
+    "id": "elephanta",
+    "name": "Elephanta Caves",
+    "description": "Rock-cut Shiva cave temples on an island in Mumbai harbour",
+    "coordinates": {"lat": 18.9633, "lng": 72.9315},
+    "category": "religious",
+    "history": "The Elephanta Caves on Gharapuri island were carved mostly in the 5th to 6th centuries CE, likely under the Kalachuri dynasty. The main cave is a large pillared hall dedicated to Shiva, filled with monumental relief sculptures. The Portuguese named the island after a large stone elephant found near the landing, which now stands in Mumbai's Jijamata Udyan. Portuguese soldiers damaged many sculptures, but the main reliefs survive as masterpieces of Indian rock-cut art.",
+    "period": "5th - 6th century CE",
+    "dynasty": "Kalachuri dynasty",
+    "culturalFacts": [
+        "A UNESCO World Heritage Site since 1987",
+        "The 6-metre Trimurti relief shows Shiva's three faces as creator, preserver and destroyer",
+        "The complex has seven caves: five Hindu and two Buddhist",
+        "Reached by a one-hour ferry ride from the Gateway of India in Mumbai",
+        "The Ardhanarishvara panel shows Shiva as half man and half woman"
+    ],
+    "legends": [
+        {
+            "title": "The Elephant at the Shore",
+            "description": "Portuguese sailors landing on the island found a huge stone elephant and named it Elephanta. When the British tried to ship the statue to England, it fell and broke apart, and it was later reassembled in Mumbai."
+        }
+    ],
+    "tags": ["UNESCO Heritage", "Rock-Cut Architecture", "Shiva", "Cave Temples", "Maharashtra Heritage"]
+},
+
+{
+    "id": "sarnath",
+    "name": "Sarnath",
+    "description": "Deer park near Varanasi where the Buddha gave his first sermon",
+    "coordinates": {"lat": 25.3811, "lng": 83.0219},
+    "category": "religious",
+    "history": "Sarnath is where the Buddha gave his first sermon after his enlightenment, around 528 BCE, setting in motion the Wheel of Dharma. The Mauryan emperor Ashoka built stupas and a polished stone pillar here in the 3rd century BCE; its lion capital is now India's national emblem. The site flourished as a centre of Buddhist learning under the Gupta and Pala dynasties before being sacked in the 12th century. Excavations from 1835 onward uncovered its stupas, monasteries and sculptures.",
+    "period": "3rd century BCE - 12th century CE",
+    "dynasty": "Mauryan Empire, Gupta Empire",
+    "culturalFacts": [
+        "The Lion Capital of Ashoka found here is the national emblem of India",
+        "The Dhamek Stupa, rebuilt in the Gupta era, marks the spot of the first sermon",
+        "The 24-spoked Dharma Chakra from the Ashoka pillar appears on India's national flag",
+        "One of the four main Buddhist pilgrimage sites, with Lumbini, Bodh Gaya and Kushinagar",
+        "The Sarnath Museum holds the famous seated Buddha from the Gupta period"
+    ],
+    "legends": [
+        {
+            "title": "The Five Companions",
+            "description": "After his enlightenment the Buddha walked to Sarnath to find five ascetics who had once left him. They agreed to ignore him, but when they saw his radiance they rose to greet him, and became his first disciples."
+        },
+        {
+            "title": "The Deer King",
+            "description": "A Jataka tale says that in a past life the Buddha was a golden deer king who offered his own life to the king of Benares to save a pregnant doe. Moved, the king granted the deer protection, and the park became a sanctuary, Mrigadava."
+        }
+    ],
+    "tags": ["Buddhism", "First Sermon", "Ashoka Pillar", "Pilgrimage", "Uttar Pradesh Heritage"]
+},
+
+{
+    "id": "rani-ki-vav",
+    "name": "Rani ki Vav",
+    "description": "Ornate 11th-century stepwell at Patan, Gujarat, carved like an inverted temple",
+    "coordinates": {"lat": 23.8589, "lng": 72.1016},
+    "category": "historical",
+    "history": "Rani ki Vav (the Queen's Stepwell) was built around 1063 CE by Queen Udayamati in memory of her husband, the Chaulukya king Bhima I. Designed as an inverted temple, it descends seven levels with more than 500 principal sculptures, most of them showing the avatars of Vishnu. Floods of the Saraswati river buried it in silt for centuries, which kept its carvings remarkably fresh until the Archaeological Survey of India excavated it in the 1980s.",
+    "period": "c. 1063 CE",
+    "dynasty": "Chaulukya (Solanki) dynasty",
+    "culturalFacts": [
+        "A UNESCO World Heritage Site since 2014",
+        "About 64 metres long, 20 metres wide and 27 metres deep",
+        "Holds more than 500 principal sculptures and over a thousand smaller ones",
+        "Featured on the back of the Indian 100-rupee note issued in 2018",
+        "Stepwells like this stored water and offered cool shelter in Gujarat's hot climate"
+    ],
+    "legends": [
+        {
+            "title": "The Queen's Tribute",
+            "description": "Most monuments of the time honoured kings, but this one was built by a widowed queen for her husband. Local tradition says she wanted his memory to give life, so she built not a tomb but a well that would serve her people for centuries."
+        }
+    ],
+    "tags": ["UNESCO Heritage", "Stepwell", "Chaulukya", "Sculpture", "Gujarat Heritage"]
+},
+
+{
+    "id": "kaziranga",
+    "name": "Kaziranga National Park",
+    "description": "Floodplain grasslands of Assam, home to two-thirds of the world's one-horned rhinos",
+    "coordinates": {"lat": 26.5775, "lng": 93.1711},
+    "category": "natural",
+    "history": "Kaziranga was set up as a reserve forest in 1905 after Lady Mary Curzon, wife of the Viceroy, visited and saw how few rhinos were left. It became a game sanctuary in 1916, a national park in 1974, and a UNESCO World Heritage Site in 1985. Strong protection brought the greater one-horned rhinoceros back from a few dozen animals to more than 2,600 today. The park lies on the floodplain of the Brahmaputra, and its annual floods renew the grasslands.",
+    "period": "1905 CE - Present",
+    "dynasty": "Ahom kingdom (historic region), British Raj",
+    "culturalFacts": [
+        "Home to about two-thirds of the world's greater one-horned rhinoceroses",
+        "A UNESCO World Heritage Site since 1985 and a Tiger Reserve since 2006",
+        "It has one of the highest densities of tigers among protected areas in the world",
+        "Wild water buffalo, eastern swamp deer and Asian elephants also live here",
+        "Visitors explore on jeep and elephant safaris across the grasslands"
+    ],
+    "legends": [
+        {
+            "title": "Kazi and Rangai",
+            "description": "A local tale tells of Kazi, a young man from a nearby village, and Rangai, a girl from another, who fell in love. Their families forbade the match, and the two vanished into the forest together, never to be seen again. The forest took their names."
+        }
+    ],
+    "tags": ["UNESCO Heritage", "Wildlife", "One-Horned Rhino", "Brahmaputra", "Assam Heritage"]
+}
 
     ]

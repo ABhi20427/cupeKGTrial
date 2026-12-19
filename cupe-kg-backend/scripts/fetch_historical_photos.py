@@ -23,46 +23,65 @@ from fetch_site_photos import (  # noqa: E402  (shared Commons helpers)
 
 HISTORICAL = IMAGES / "historical"
 CUTOFF_YEAR = 1930
-MIN_WIDTH = 1280  # narrower files are served unscaled, which Commons rate-limits
+MIN_WIDTH = 960  # old scans are often narrow; we always fetch a standard-size thumbnail
+THUMB_STEPS = (1280, 960)  # standard Commons thumbnail widths (others are rate-limited)
 MIN_REAL_BYTES = 10 * 1024
 
-# Searches aimed at well-known 19th- and early 20th-century photographers and artists.
+# Several searches per site, using the spellings 19th-century captions used
+# (Khajraho, Tanjore, Conjeveram, Benares ...). Tried in order until one finds a match.
 QUERIES = {
-    "taj-mahal": "Taj Mahal Agra 1860s photograph",
-    "hampi": "Hampi Vijayanagara 1856 Greenlaw",
-    "khajuraho": "Khajuraho temple 1880s photograph",
-    "ajanta": "Ajanta caves 19th century",
-    "ellora": "Ellora Kailasa 19th century",
-    "golden-temple": "Golden Temple Amritsar 1870s",
-    "goa-churches": "Bom Jesus Goa 19th century",
-    "qutub-minar": "Qutb Minar 1860s photograph",
-    "sanchi-stupa": "Sanchi stupa gateway 1880s",
-    "jaipur": "Hawa Mahal Jeypore 1870s",
-    "bodh-gaya": "Buddha Gaya temple 1870s",
-    "varanasi": "Benares ghats 1880s photograph",
-    "madurai": "Madura temple Tripe",
-    "amritsar": "Amritsar city 1880s",
-    "konark": "Black Pagoda Kanarak",
-    "udaipur": "Oodeypore palace lake 1870s",
-    "mahabalipuram": "Seven Pagodas Mahabalipuram 19th century",
-    "mysore-palace": "Mysore palace 1890s photograph",
-    "belur-halebidu": "Halebid temple 1860s",
-    "rishikesh": "Lachman Jhula Rishikesh 1900s",
-    "thanjavur": "Tanjore great pagoda Tripe",
-    "kanchipuram": "Conjeeveram temple 19th century",
-    "chidambaram": "Chillambaram temple 19th century",
-    "thiruvannamalai": "Tiruvannamalai temple 19th century",
-    "puri": "Jagannath temple Puri 1890s",
-    "sundarbans": "Sunderbunds 19th century",
-    "victoria-memorial": "Victoria Memorial Calcutta 1920s",
-    "nalanda": "Nalanda excavation 1920s",
-    "patna-golghar": "Golghar Patna 19th century",
-    "badami": "Badami cave temple 1880s",
-    "pattadakal": "Pattadakal temple 1880s",
-    "warangal-fort": "Warangal fort gateway 19th century",
-    "rameshwaram": "Rameswaram temple corridor 19th century",
-    "tirupati": "Tirupati temple 19th century",
-    "lepakshi": "Lepakshi temple 19th century",
+    "taj-mahal": ["Taj Mahal Agra 1860s photograph"],
+    "hampi": ["Hampi Vijayanagara 1856 Greenlaw"],
+    "khajuraho": ["Khajraho temple", "Khajuraho 19th century photograph", "Kandariya Mahadeva old photograph"],
+    "ajanta": ["Ajanta caves 19th century", "Ajunta caves", "Ajanta cave photograph 1870s"],
+    "ellora": ["Ellora Kylas", "Ellora caves 19th century", "Kailasa Ellora old photograph", "Elora caves Daniell"],
+    "golden-temple": ["Golden Temple Amritsar 1870s"],
+    "goa-churches": ["Bom Jesus Goa 1890s", "Old Goa church 19th century", "Church Goa old photograph"],
+    "qutub-minar": ["Kutub Minar", "Qutb Minar 1860s photograph", "Kootub Minar"],
+    "sanchi-stupa": ["Sanchi tope", "Sanchi stupa 19th century", "Sanchi gateway old photograph"],
+    "jaipur": ["Jeypore palace", "Hawa Mahal old photograph", "Amber palace Jeypore"],
+    "bodh-gaya": ["Buddha Gaya temple", "Bodh Gaya 19th century", "Mahabodhi temple old photograph"],
+    "varanasi": ["Benares ghats", "Benares 19th century photograph", "Benares river view"],
+    "madurai": ["Madura temple", "Madurai temple 19th century", "Madura Tripe"],
+    "amritsar": ["Amritsar 19th century", "Umritsur", "Amritsar old photograph"],
+    "konark": ["Black Pagoda Kanarak", "Konarak temple 19th century", "Konark old photograph"],
+    "udaipur": ["Oodeypore", "Udaipur palace 19th century", "Udaipur lake palace old photograph"],
+    "mahabalipuram": ["Seven Pagodas Mahabalipuram", "Mahabalipur", "Mamallapuram 19th century"],
+    "mysore-palace": ["Mysore palace 19th century", "Mysore palace old photograph", "Mysore old palace"],
+    "belur-halebidu": ["Halebid temple", "Halebidu 19th century", "Belur temple old photograph"],
+    "rishikesh": ["Rishikesh old photograph", "Lachman Jhula", "Hardwar Rishikesh 19th century"],
+    "thanjavur": ["Tanjore pagoda", "Tanjore temple Tripe", "Thanjavur 19th century"],
+    "kanchipuram": ["Conjeveram", "Conjeeveram temple", "Kanchipuram 19th century"],
+    "chidambaram": ["Chillambaram", "Chidambaram temple 19th century", "Chidambaram old photograph"],
+    "thiruvannamalai": ["Tiruvannamalai 19th century", "Trinomalee", "Tiruvannamalai old photograph"],
+    "puri": ["Juggernaut temple Puri", "Jagannath temple Puri 19th century", "Pooree temple"],
+    "sundarbans": ["Sunderbunds", "Sundarbans 19th century", "Sundarban old photograph"],
+    "victoria-memorial": ["Victoria Memorial Calcutta 1920s", "Victoria Memorial Hall construction", "Victoria Memorial Calcutta old photograph"],
+    "nalanda": ["Nalanda excavation", "Nalanda ruins old photograph", "Nalanda 1920s"],
+    "patna-golghar": ["Golghar Patna", "Gola Patna", "Bankipore granary"],
+    "badami": ["Badami cave temple 1880s", "Badami old photograph", "Badami 19th century"],
+    "pattadakal": ["Pattadkal", "Pattadakal 19th century", "Pattadakal old photograph"],
+    "warangal-fort": ["Warangal fort 19th century", "Warangal old photograph", "Warangal gateway"],
+    "rameshwaram": ["Rameswaram temple 19th century", "Ramisseram", "Rameswaram corridor old photograph"],
+    "tirupati": ["Tirupati 19th century", "Tripati temple", "Tirupati old photograph"],
+    "lepakshi": ["Lepakshi 19th century", "Lepakshi old photograph", "Lepakshi Nandi old"],
+    "red-fort": ["Red Fort Delhi 1850s", "Lahore Gate Delhi Fort", "Delhi Fort old photograph"],
+    "humayuns-tomb": ["Humayun's Tomb 1860s", "Humayoon tomb Delhi", "Humayun tomb old photograph"],
+    "india-gate": ["All India War Memorial 1931", "India Gate construction", "India Gate 1930s"],
+    "lotus-temple": ["Bahai House of Worship New Delhi 1986", "Lotus Temple construction"],
+    "fatehpur-sikri": ["Futtehpore Sikri", "Fatehpur Sikri 19th century", "Buland Darwaza old photograph"],
+    "somnath": ["Somnath temple ruins 1869", "Somnath Patan old photograph", "Somnath temple 19th century"],
+    "dwarkadhish": ["Dwarka temple 19th century", "Dwarka old photograph", "Dwarkadhish old photograph"],
+    "kanyakumari": ["Cape Comorin 19th century", "Cape Comorin old photograph", "Kanyakumari temple old"],
+    "birla-mandir": ["Birla Mandir Hyderabad 1970s", "Naubat Pahad Hyderabad"],
+    "golconda": ["Golconda fort 19th century", "Golconda tombs old photograph", "Golkonda Hyderabad 1880s"],
+    "charminar": ["Char Minar Hyderabad 1880s", "Charminar old photograph", "Charminar Deen Dayal"],
+    "chittorgarh": ["Chittore", "Chittor tower of victory 19th century", "Chitorgarh old photograph"],
+    "jaisalmer": ["Jeysulmere", "Jaisalmer fort 19th century", "Jaisalmer old photograph"],
+    "elephanta": ["Elephanta cave 19th century", "Elephanta Trimurti old photograph", "Elephanta island 1860s"],
+    "sarnath": ["Dhamek stupa 19th century", "Sarnath excavation", "Sarnath old photograph"],
+    "rani-ki-vav": ["Rani ki Vav excavation", "Patan stepwell old photograph"],
+    "kaziranga": ["Kaziranga 1930s", "Kaziranga rhinoceros old photograph"],
 }
 
 YEAR = re.compile(r"\b(1[5-9]\d\d)\b")
@@ -76,6 +95,17 @@ def year_of(meta) -> int | None:
         if years:
             return min(years)
     return None
+
+
+def standard_thumb(info) -> str:
+    """URL of the largest standard-width thumbnail no wider than the original."""
+    url, width = info.get("url", "").split("?")[0], info.get("width", 0)  # drop utm_* tracking params
+    step = next((w for w in THUMB_STEPS if width > w), None)
+    if not step or "/commons/" not in url:
+        return ""
+    head, name = url.rsplit("/", 1)
+    thumb = head.replace("/commons/", "/commons/thumb/", 1) + f"/{name}/{step}px-{name}"
+    return thumb + (".jpg" if name.lower().endswith((".tif", ".tiff")) else "")
 
 
 def is_public_domain(licence: str) -> bool:
@@ -104,7 +134,7 @@ def candidates(query: str):
         info = (page.get("imageinfo") or [{}])[0]
         meta = info.get("extmetadata", {})
         licence = strip_html(meta.get("LicenseShortName", {}).get("value", ""))
-        thumb = info.get("thumburl", "")
+        thumb = standard_thumb(info)
         year = year_of(meta)
         if info.get("mime") not in ("image/jpeg", "image/tiff", "image/png") or not thumb.lower().split("?")[0].endswith((".jpg", ".jpeg", ".png")):
             continue
@@ -133,7 +163,7 @@ def main() -> int:
     queries = dict(QUERIES)
     for q in args.query:
         key, _, text = q.partition("=")
-        queries[key.strip()] = text.strip()
+        queries[key.strip()] = [text.strip()]
 
     ids = [loc["id"] for loc in requests.get(LOCATIONS_API, timeout=10).json()]
     unresolved = []
@@ -143,14 +173,32 @@ def main() -> int:
         target = HISTORICAL / f"{site_id}-historical.jpg"
         if not args.force and target.exists() and target.stat().st_size >= MIN_REAL_BYTES:
             continue
-        query = queries.get(site_id, f"{site_id.replace('-', ' ')} 19th century")
-        picks = list(candidates(query))[args.skip:]
+        terms = queries.get(site_id, [f"{site_id.replace('-', ' ')} 19th century"])
+        terms = [terms] if isinstance(terms, str) else terms
+        picks, seen = [], set()
+        for term in terms:
+            for c in candidates(term):
+                if c["title"] not in seen:
+                    seen.add(c["title"])
+                    picks.append(c)
+            if len(picks) > args.skip:
+                break
+        query = " / ".join(terms)
+        picks = picks[args.skip:]
         if not picks:
             unresolved.append(site_id)
             print(f"[none]  {site_id}: nothing public-domain before {CUTOFF_YEAR} for '{query}'")
             continue
-        pick = picks[0]
-        data = polite_get(pick["url"]).content
+        data = None
+        for pick in picks[:4]:
+            try:
+                data = polite_get(pick["url"]).content
+                break
+            except requests.HTTPError as exc:
+                print(f"        skip {pick['title']}: {exc.response.status_code}")
+        if data is None:
+            unresolved.append(site_id)
+            continue
         target.write_bytes(data)
         save_credits({f"historical/{site_id}": {
             "author": pick["author"], "license": pick["license"], "sourceUrl": pick["sourceUrl"], "year": pick["year"],

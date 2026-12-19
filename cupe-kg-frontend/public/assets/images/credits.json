@@ -118,5 +118,318 @@
     "author": "Sharad iragonda patil",
     "license": "CC BY-SA 4.0",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:LEPAKSHI_TEMPLE_02.jpg"
+  },
+  "historical/taj-mahal": {
+    "author": "Getty Museum",
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Principal_Gateway_of_the_Taj_Mahal,_Agra.jpg",
+    "year": 1865
+  },
+  "historical/hampi": {
+    "author": "Greenlaw, Alexander John Colonel, born 1818 - died 1870 (photographer)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hampi_King%27s_Balance_Vitthala_temple_street_entrance_near_river_1856_photo.jpg",
+    "year": 1856
+  },
+  "historical/golden-temple": {
+    "author": "The Illustrated London News",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%22The_temple_(Golden_Temple)_of_Umritsur_(Amritsar)%22,_from_the_Illustrated_London_News,_1875.jpg",
+    "year": 1875
+  },
+  "historical/khajuraho": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/ajanta": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/ellora": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/goa-churches": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/qutub-minar": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/sanchi-stupa": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/jaipur": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/bodh-gaya": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/amritsar": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/konark": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/udaipur": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/mahabalipuram": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/rishikesh": {
+    "author": "Artist's reconstruction (AI-generated)",
+    "license": "Illustration",
+    "sourceUrl": ""
+  },
+  "historical/madurai": {
+    "author": "Robert Montgomery Martin (drawn by W. Purser, engraved by W. Floyd)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Martin_Madurai_1860.jpg",
+    "year": 1860
+  },
+  "historical/mysore-palace": {
+    "author": "The Illustrated London News",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%22Palace_of_the_Maharajah_of_Mysore,_India,%22_from_the_Illustrated_London_News,_1881_(with_modern_hand_coloring).jpg",
+    "year": 1881
+  },
+  "historical/belur-halebidu": {
+    "author": "British Library archival collection (1854 photograph)",
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Halebid_temple_archival_photographs_1850s.jpg",
+    "year": 1854
+  },
+  "historical/thanjavur": {
+    "author": "Marianne North",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:MN331_Temple_of_Tanjore,_Southern_India.jpg",
+    "year": 1878
+  },
+  "historical/kanchipuram": {
+    "author": "James Sargant Storer (after Henry Salt)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kanchipuram_engraving_1811.jpg",
+    "year": 1809
+  },
+  "historical/chidambaram": {
+    "author": "Unknown (1870s engraving)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sacred_Tank_and_Pagoda_at_Chillambaran,_India,_c_1870.jpg",
+    "year": 1870
+  },
+  "historical/puri": {
+    "author": "Unknown (1818 watercolor)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:*%22Procession_at_the_Great_Temple_of_Jagannath,_Puri_(Orissa),_July_1818,%22_a_watercolor.jpg",
+    "year": 1818
+  },
+  "historical/sundarbans": {
+    "author": "Frederic Peter Layard",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sunderbans_village_1839.jpg",
+    "year": 1839
+  },
+  "historical/victoria-memorial": {
+    "author": "Unknown (1921 archival photograph)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Victoria_Memorial_(1921).png",
+    "year": 1921
+  },
+  "historical/nalanda": {
+    "author": "Alexander E. Caddy",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Landscape_view,_Nalanda,_Alexander_E_Caddy,_1895.jpg",
+    "year": 1895
+  },
+  "historical/patna-golghar": {
+    "author": "Robert Smith",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Golghar_at_Bankipur,_near_Patna,_1814-15.jpg",
+    "year": 1814
+  },
+  "historical/badami": {
+    "author": "James Burgess & James Fergusson",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:General_view_of_old_fort_and_temples,_Badami,_Bijapur_District_-_DPLA_-_35d2680c71c71d6464087065878c3921.jpg",
+    "year": 1874
+  },
+  "historical/pattadakal": {
+    "author": "Thomas Biggs",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:1855_photo_of_Mallikarjuna_and_Kashivishwanatha_temples,_Pattadakal.jpg",
+    "year": 1855
+  },
+  "historical/warangal-fort": {
+    "author": "Unknown (Lee-Warner Collection, British Library)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Warangal_ruins_of_Shiva_Hindu_temple,_Kakatiya_dynasty,_Hyderabad_1875_photo.jpg",
+    "year": 1875
+  },
+  "historical/rameshwaram": {
+    "author": "Messrs. Nicholas & Co., Madras",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:43Rameswaram_The_Great_Corridor.jpg",
+    "year": 1913
+  },
+  "historical/tirupati": {
+    "author": "Giulio Ferrario (Il costume antico e moderno)",
+    "license": "Public domain",
+    "sourceUrl": "https://franpritchett.com/00routesdata/1000_1099/southtemples/tirupati/tirupati.html",
+    "year": 1824
+  },
+  "historical/lepakshi": {
+    "author": "Photo Division, Government of India & ASI",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lepakshi_and_Veerabhadra_Temple_1951.jpg",
+    "year": 1951
+  },
+  "humayuns-tomb": {
+    "author": "Jakub Hałun",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20191205_Grobowiec_Humajuna_w_Delhi_1054_6792.jpg"
+  },
+  "fatehpur-sikri": {
+    "author": "Philip Nalangan",
+    "license": "CC BY 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fatehpur_Sikri_Agra_India_3.jpg"
+  },
+  "golconda": {
+    "author": "Shanmugamp7",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Golkonda_fort,_Hyderabad_13.jpg"
+  },
+  "charminar": {
+    "author": "Kavali Chandrakanth KCK",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Charminar_at_Hyderabad_Telangana_India.jpg"
+  },
+  "chittorgarh": {
+    "author": "Ssjoshi111",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chittorgarh_fort.JPG"
+  },
+  "jaisalmer": {
+    "author": "Clément Bardot",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jaisalmer_Fort,_India.jpg"
+  },
+  "elephanta": {
+    "author": "Ashwin Kumar from Bangalore, India",
+    "license": "CC BY-SA 2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Elephanta_Caves_(27737333312).jpg"
+  },
+  "sarnath": {
+    "author": "Preeti Prajapati",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:14._Dhamek_Stupa,_Sarnath.jpg"
+  },
+  "rani-ki-vav": {
+    "author": "Schwiki",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rani_Ki_Vav_Patan_WLM22-02891.jpg"
+  },
+  "kaziranga": {
+    "author": "Joydeep Chakraborty",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:An_Indian_rhinoceros_(Rhinoceros_unicornis),_also_known_as_the_greater_one-horned_rhinoceros,_at_Kaziranga_National_Park,_Assam,_India_2.jpg"
+  },
+  "historical/red-fort": {
+    "author": "Felice Beato",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Felice_Beato_(British,_born_Italy_-_Lahore_Gate_of_the_Palace_-_Google_Art_Project.jpg",
+    "year": 1858
+  },
+  "historical/humayuns-tomb": {
+    "author": "Anonymous (Delhi school watercolor)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mausoleum_of_Humayun,_Delhi,_in_1820.jpg",
+    "year": 1820
+  },
+  "historical/india-gate": {
+    "author": "Unknown (1931 construction photograph)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:India_Gate_in_1931.jpg",
+    "year": 1931
+  },
+  "historical/fatehpur-sikri": {
+    "author": "Samuel Bourne (Rijksmuseum collection)",
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gezicht_op_een_zuilengalrij_in_de_Panch_Mahal_in_Fatehpur_Sikri_Carved_pillars_in_Panch_Mehal_Futtehpore_Sikri_1275_(titel_op_object),_RP-F-F01134-F.jpg",
+    "year": 1865
+  },
+  "historical/somnath": {
+    "author": "19th-century lithograph (Wikimedia Commons)",
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Somnath_temple_in_Gujarat_converted_into_a_mosque,_sketch.jpg",
+    "year": 1850
+  },
+  "historical/dwarkadhish": {
+    "author": "The Illustrated London News",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%22The_Temple_Fort_of_Dwarka,_at_the_entrance_of_the_Gulf_of_Kutch,%22_from_the_Illustrated_London_News,_1860.jpg",
+    "year": 1860
+  },
+  "historical/kanyakumari": {
+    "author": "Thomas Daniell",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cape_Comorin,_Taken_Near_Calcad_-_British_Library_X432_4(1).jpg",
+    "year": 1797
+  },
+  "historical/golconda": {
+    "author": "Lala Deen Dayal",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fateh_Rabben_Gun_Cannon.jpg",
+    "year": 1880
+  },
+  "historical/charminar": {
+    "author": "Lala Deen Dayal",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gulza_Houz.jpg",
+    "year": 1880
+  },
+  "historical/chittorgarh": {
+    "author": "Marianne North",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Oil_painting_of_Padmini%27s_palace_in_the_fort_in_the_midst_of_the_tank.jpg",
+    "year": 1878
+  },
+  "historical/elephanta": {
+    "author": "Thomas & William Daniell",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Interior_of_a_cave_on_the_island_of_Elephanta,_near_Bombay,_Maharashtra._Coloured_aquatint_by_Thomas_and_William_Daniell,_1800.jpg",
+    "year": 1800
+  },
+  "historical/sarnath": {
+    "author": "Robert Montgomery Martin (drawn by W. Purser, engraved by W. Taylor)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%22Sarnat,_a_Boodh_Monument_near_Benares,%22_from_vol._3_of_%27The_Indian_empire%27_by_Robert_Montgomery_Martin,_c_1860.jpg",
+    "year": 1860
+  },
+  "historical/kaziranga": {
+    "author": "L. Prang & Co. / E.K. (Library of Congress)",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Indian_rhinoceros._Rhinoceros_unicornis_linn_-_E.K._LCCN2017660733.jpg",
+    "year": 1874
   }
 }
