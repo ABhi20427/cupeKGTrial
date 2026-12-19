@@ -6,12 +6,14 @@ CuPe-KG is a college project that explores Indian cultural-tourism data through 
 
 ## What the project demonstrates
 
-- Map-based exploration of cultural and historical locations
-- Location details, timelines, nearby-place discovery, and themed routes
-- Preference-based route scoring and ordering
-- Search, chatbot-style queries, and cultural-context endpoints
+- Map-based exploration of 52 cultural and historical sites, each with a photo, a historical image and visiting info (best months, closed days, hours)
+- Site story panels with history, culture, legends and timelines
+- **Route planner:** pick themes, eras and dynasties (taken from the data) and an optional start point; stops are ordered with day-aware insertion plus 2-opt, and each stop shows why it was chosen
+- **Day-by-day trip plans:** dated itineraries with road-adjusted travel times, stay length per stop, start date and travel mode, with warnings for closed days (and a suggested start date), off-season months and very long drives
+- **Knowledge graph:** search, link-type and category filters, network or geographic layout and focus mode; click a link or a site to see why sites are connected (shared dynasty, architecture, pilgrimage circuit, faith, river, route, distance, era)
+- **Heritage Guide chatbot:** understands sites, cities, states and themes (typo-tolerant), answers questions on hours, fees, best time, getting there, history, legends and comparisons, builds multi-day trip plans, remembers the conversation, and translates non-English questions
 - Translated interface content for multiple Indian languages
-- React frontend communication with a Flask REST API
+- React frontend talking to a Flask REST API, deployable to Vercel as one project
 
 The application includes local placeholder data so its main interface can be explored without a hosted database. Database-backed behavior depends on the services configured by the developer.
 
@@ -50,9 +52,11 @@ cupeKGTrial/
 |-- cupe-kg-frontend/     # React map interface
 |   |-- public/
 |   `-- src/
-|-- cupe-kg-backend/      # Flask API, models, and services
+|-- cupe-kg-backend/      # Flask API, models, services and tests
+|-- api/                  # Vercel entry point that serves the Flask app
 |-- docs/                 # Screenshots
 |-- .env.example          # Configuration template
+|-- vercel.json           # Vercel build and routing config
 `-- requirements.txt
 ```
 
@@ -84,26 +88,46 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000`. The frontend calls the API at `/api`, which the development proxy forwards to Flask on port 5000.
+
+## Deploy to Vercel
+
+The repository deploys as a single Vercel project:
+
+- `vercel.json` installs and builds `cupe-kg-frontend` and serves the build output.
+- Requests to `/api/*` go to `api/index.py`, which loads the existing Flask app as a Python function. `api/requirements.txt` lists only the packages that function needs.
+- On Vercel's read-only filesystem, Flask skips writing `app.log`.
+
+```powershell
+npm i -g vercel
+vercel          # preview deployment
+vercel --prod   # production deployment
+```
+
+Neo4j and MongoDB are optional; without them the deployed app uses the bundled local data.
 
 ## Configuration
 
 `.env.example` documents the supported local variables. Do not commit `.env` or real database credentials. The included defaults are suitable only for local development.
 
-## Verification
+## Tests and verification
 
 ```powershell
 python -m compileall -q cupe-kg-backend
+python -m pytest cupe-kg-backend/tests
 cd cupe-kg-frontend
 npm ci
+npm test -- --watchAll=false
 npm run build
 ```
 
+Backend tests cover the chatbot service; frontend tests cover the route planner, trip plans, site connections and graph model.
+
 ## Current limitations
 
-- This is a learning project, not a deployed tourism platform.
+- This is a learning project, not a production tourism platform.
 - Some analysis modules load large optional machine-learning dependencies.
-- Route quality has not been validated against real traveller outcomes.
+- Route and trip-plan quality, travel times and visiting info have not been validated against real traveller outcomes; check opening hours before travelling.
 - Translation quality and cultural descriptions require subject-matter review.
 - Database-backed features require locally configured Neo4j or MongoDB services.
 
