@@ -11,7 +11,7 @@ const translationCache = new Map();
  * Translate text using the backend API
  */
 export const translateText = async (text, targetLang, sourceLang = 'en') => {
-  if (!text || targetLang === 'en' || targetLang === sourceLang) {
+  if (!text || targetLang === sourceLang) {
     return text;
   }
 

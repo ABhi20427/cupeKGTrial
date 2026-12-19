@@ -38,6 +38,21 @@
   --gallery-muted: #B5ADA3;
   --gallery-rule: #3A332D;
   --gallery-accent: #E07A4F;
+  --gallery-raised: #2A2420;
+
+  /* Knowledge graph on the gallery paper: category hues lifted for a dark ground,
+     and link-type hues kept apart from them. */
+  --graph-cat-religious: #E58A62;
+  --graph-cat-historical: #63B095;
+  --graph-cat-cultural: #E3B54A;
+  --graph-cat-natural: #A6C760;
+  --graph-cat-educational: #8FA8E6;
+  --graph-cat-default: #B5ADA3;
+  --graph-link-dynasty: #E58FA6;
+  --graph-link-style: #5EC4D6;
+  --graph-link-faith: #B497E0;
+  --graph-link-route: #4FB3A9;
+  --graph-link-nearby: #A39A8F;
 
   /* Type */
   --font-script-serif: ;

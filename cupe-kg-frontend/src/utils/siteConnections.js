@@ -14,6 +14,8 @@ const DYNASTIES = [
   ['portuguese', 'Portuguese rule'], ['delhi sultanate', 'the Delhi Sultanate'], ['kakatiya', 'the Kakatiya dynasty'],
   ['chandela', 'the Chandela dynasty'], ['rajput', 'Rajput kingdoms'], ['wodeyar', 'the Wodeyar dynasty'],
   ['gajapati', 'the Gajapati dynasty'], ['setupati', 'the Setupati kings'],
+  ['qutb shahi', 'the Qutb Shahi dynasty'], ['chaulukya', 'the Chaulukya (Solanki) dynasty'],
+  ['bhati', 'the Bhati Rajputs'], ['mewar', 'the Mewar kingdom'], ['kalachuri', 'the Kalachuri dynasty'],
 ];
 
 // Architectural styles, assigned per site because tags are inconsistent.
@@ -32,7 +34,11 @@ const STYLE_NAMES = {
 
 const SITE_STYLES = {
   'taj-mahal': ['indo-islamic'], 'qutub-minar': ['indo-islamic'],
-  jaipur: ['rajput'], udaipur: ['rajput'],
+  'red-fort': ['indo-islamic'], 'humayuns-tomb': ['indo-islamic'], 'fatehpur-sikri': ['indo-islamic'],
+  golconda: ['indo-islamic'], charminar: ['indo-islamic'],
+  jaipur: ['rajput'], udaipur: ['rajput'], chittorgarh: ['rajput'], jaisalmer: ['rajput'],
+  'india-gate': ['colonial'], elephanta: ['rock-cut'], sarnath: ['stupa'],
+  somnath: ['nagara'], dwarkadhish: ['nagara'], 'rani-ki-vav': ['nagara'], kanyakumari: ['dravidian'],
   hampi: ['vijayanagara'], lepakshi: ['vijayanagara'],
   khajuraho: ['nagara'], konark: ['nagara'], puri: ['nagara'],
   ajanta: ['rock-cut'], ellora: ['rock-cut'], badami: ['rock-cut', 'vesara'],
@@ -47,16 +53,17 @@ const SITE_STYLES = {
 
 // Named pilgrimage and travel circuits that several sites belong to.
 const CIRCUITS = [
-  { name: 'Char Dham', text: 'the Char Dham, the four holiest Hindu pilgrimage abodes', sites: ['puri', 'rameshwaram'] },
+  { name: 'Char Dham', text: 'the Char Dham, the four holiest Hindu pilgrimage abodes', sites: ['puri', 'rameshwaram', 'dwarkadhish'] },
   { name: 'Pancha Bhoota Sthalam', text: 'the Pancha Bhoota Sthalam, five Shiva temples for the five elements', sites: ['kanchipuram', 'thiruvannamalai', 'chidambaram'] },
-  { name: 'Jyotirlinga', text: 'the twelve Jyotirlinga shrines of Shiva', sites: ['rameshwaram', 'varanasi'] },
-  { name: 'Sapta Puri', text: 'the Sapta Puri, seven sacred cities of Hinduism', sites: ['varanasi', 'kanchipuram'] },
-  { name: 'Buddhist circuit', text: 'the Buddhist circuit of places linked to the Buddha’s life and teaching', sites: ['bodh-gaya', 'varanasi', 'nalanda'] },
-  { name: 'Golden Triangle', text: 'the Golden Triangle tour of Delhi, Agra and Jaipur', sites: ['qutub-minar', 'taj-mahal', 'jaipur'] },
-  { name: 'Ramayana trail', text: 'places tied to the Ramayana epic', sites: ['rameshwaram', 'hampi', 'lepakshi'] },
+  { name: 'Jyotirlinga', text: 'the twelve Jyotirlinga shrines of Shiva', sites: ['rameshwaram', 'varanasi', 'somnath'] },
+  { name: 'Sapta Puri', text: 'the Sapta Puri, seven sacred cities of Hinduism', sites: ['varanasi', 'kanchipuram', 'dwarkadhish'] },
+  { name: 'Buddhist circuit', text: 'the Buddhist circuit of places linked to the Buddha’s life and teaching', sites: ['bodh-gaya', 'varanasi', 'nalanda', 'sarnath'] },
+  { name: 'Golden Triangle', text: 'the Golden Triangle tour of Delhi, Agra and Jaipur', sites: ['qutub-minar', 'red-fort', 'humayuns-tomb', 'india-gate', 'taj-mahal', 'fatehpur-sikri', 'jaipur'] },
+  { name: 'Hill Forts of Rajasthan', text: 'the Hill Forts of Rajasthan, a UNESCO group of Rajput strongholds', sites: ['chittorgarh', 'jaisalmer', 'jaipur'] },
+  { name: 'Ramayana trail', text: 'places tied to the Ramayana epic', sites: ['rameshwaram', 'hampi', 'lepakshi', 'kanyakumari'] },
 ];
 
-const RIVERS = [['Ganges', /ganges|\bganga\b/], ['Tungabhadra', /tungabhadra/], ['Kaveri', /kaveri|cauvery/]];
+const RIVERS = [['Brahmaputra', /brahmaputra/], ['Ganges', /ganges|\bganga\b/], ['Tungabhadra', /tungabhadra/], ['Kaveri', /kaveri|cauvery/]];
 
 const FAITHS = [
   ['Sikh', /sikh|gurdwara/],
@@ -71,9 +78,27 @@ const WEIGHT = { dynasty: 0.8, circuit: 0.8, river: 0.6, route: 0.6, style: 0.6,
 export const STRONG = 0.5;
 const NEARBY_KM = 150;
 
+// Dynasties named in a site's record, in the order the record lists them (the first is the main one).
+// Natural sites are not "shaped" by a dynasty, so they get none.
 const dynastiesOf = (site) => {
+  if (site.category === 'natural') return [];
   const text = (site.dynasty || '').toLowerCase();
-  return DYNASTIES.filter(([key]) => text.includes(key)).map(([, name]) => name);
+  return DYNASTIES
+    .map(([key, name]) => ({ name, at: text.indexOf(key) }))
+    .filter((d) => d.at >= 0)
+    .sort((x, y) => x.at - y.at)
+    .map((d) => d.name);
+};
+
+// A shared dynasty is a real link only when it is the main one for at least one of the two sites
+// (so a city that merely passed through Mughal or British hands is not tied to every Mughal monument).
+// British rule touched so much that it must be the main story of both.
+const sharedDynastiesOf = (a, b) => {
+  const da = dynastiesOf(a);
+  const db = dynastiesOf(b);
+  return da.filter((d) => db.includes(d)).filter((d) => (
+    d === 'British rule' ? da[0] === d && db[0] === d : da[0] === d || db[0] === d
+  ));
 };
 
 const textOf = (site) => [site.name, site.description, ...(site.tags || [])].join(' ').toLowerCase();
@@ -121,7 +146,7 @@ export const explainConnection = (a, b, { routesBySite = {} } = {}) => {
   const reasons = [];
   const add = (kind, weight, text) => reasons.push({ kind, weight, text });
 
-  const sharedDynasties = dynastiesOf(a).filter((d) => dynastiesOf(b).includes(d));
+  const sharedDynasties = sharedDynastiesOf(a, b);
   if (sharedDynasties.length) add('dynasty', WEIGHT.dynasty, `Both were shaped by ${listText(sharedDynasties)}.`);
 
   CIRCUITS.filter((c) => c.sites.includes(a.id) && c.sites.includes(b.id))

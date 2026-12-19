@@ -125,6 +125,12 @@ const TripPlan = () => {
             </div>
           )}
 
+          {route.notice && plan.totalDays < route.maxDays && (
+            <div className="trip-callout">
+              <p>{route.notice}</p>
+            </div>
+          )}
+
           {route.maxDays && plan.totalDays > route.maxDays && (
             <div className="trip-callout">
               <p>This plan takes {plan.totalDays} days, more than the {route.maxDays} you asked for. Shorten a stay below.</p>

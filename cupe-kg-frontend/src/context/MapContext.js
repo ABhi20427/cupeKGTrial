@@ -9,6 +9,25 @@ const MapContext = createContext();
 // Custom hook to use the map context
 export const useMapContext = () => useContext(MapContext);
 
+// The site fields the app uses, in frontend form (shared by the first load and refreshes).
+const toFrontendLocation = (location) => ({
+  id: location.id,
+  name: location.name,
+  coordinates: location.coordinates,
+  category: location.category,
+  description: location.description,
+  dynasty: location.dynasty,
+  period: location.period,
+  tags: location.tags || [],
+  bestMonths: location.bestMonths || [],
+  closedOn: location.closedOn || [],
+  openingHours: location.openingHours || '',
+  bestTimeToVisit: location.bestTimeToVisit || '',
+  visitNote: location.visitNote || '',
+  history: location.history || '',
+  culturalFacts: location.culturalFacts || []
+});
+
 // Provider component
 export const MapProvider = ({ children }) => {
   // State for locations and routes
@@ -40,22 +59,8 @@ export const MapProvider = ({ children }) => {
         console.log('Received locations from backend:', locationsData);
         
         // Transform backend data to frontend format
-        const transformedLocations = locationsData.map(location => ({
-          id: location.id,
-          name: location.name,
-          coordinates: location.coordinates,
-          category: location.category,
-          description: location.description,
-          dynasty: location.dynasty,
-          period: location.period,
-          tags: location.tags || [],
-          bestMonths: location.bestMonths || [],
-          closedOn: location.closedOn || [],
-          openingHours: location.openingHours || '',
-          bestTimeToVisit: location.bestTimeToVisit || '',
-          visitNote: location.visitNote || ''
-        }));
-        
+        const transformedLocations = locationsData.map(toFrontendLocation);
+
         setLocations(transformedLocations);
         console.log('Transformed locations:', transformedLocations);
         
@@ -339,16 +344,7 @@ export const MapProvider = ({ children }) => {
     try {
       await checkAPIHealth();
       const locationsData = await fetchLocations();
-      const transformedLocations = locationsData.map(location => ({
-        id: location.id,
-        name: location.name,
-        coordinates: location.coordinates,
-        category: location.category,
-        description: location.description,
-        dynasty: location.dynasty,
-        period: location.period,
-        tags: location.tags || []
-      }));
+      const transformedLocations = locationsData.map(toFrontendLocation);
       setLocations(transformedLocations);
       setApiConnected(true);
       setError(null);

@@ -143,24 +143,23 @@ const ChatInterface = ({ isPanelOpen }) => {
     }
   }, []);
 
+  // Handlers below are memoised; they call the latest sendMessage through this ref so they never
+  // send with a stale session id or the previously selected site.
+  const sendMessageRef = useRef(null);
+
   const handleKeyDown = useCallback((e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      if (inputValue.trim()) {
-        sendMessage();
+      if (e.target.value.trim()) {
+        sendMessageRef.current?.();
       }
     }
-  }, [inputValue]);
+  }, []);
 
   const handleSuggestionClick = useCallback((suggestion) => {
     shouldScrollToBottom.current = true; // Always scroll for suggestions
-    setInputValue(suggestion);
     setShowSuggestions(false);
-    
-    // Auto-send suggestion or just populate input
-    setTimeout(() => {
-      sendMessage(suggestion);
-    }, 100);
+    sendMessageRef.current?.(suggestion);
   }, []);
 
   const sendMessage = useCallback(async (messageText = null) => {
@@ -198,8 +197,14 @@ const ChatInterface = ({ isPanelOpen }) => {
         )
       );
 
+      // The guide understands English; questions typed in another script are translated first.
+      let question = textToSend;
+      if (i18n.language !== 'en' && /[^\p{ASCII}]/u.test(textToSend)) {
+        question = await translateText(textToSend, 'en', 'auto');
+      }
+
       // Get bot response
-      const response = await askChatbot(textToSend, sessionId, selectedLocation);
+      const response = await askChatbot(question, sessionId, selectedLocation?.id || null);
 
       // Translate bot response if not in English
       let botText = response.answer || "I apologize, but I'm having trouble understanding that. Could you please rephrase your question about India's cultural heritage?";
@@ -239,7 +244,9 @@ const ChatInterface = ({ isPanelOpen }) => {
     } finally {
       setIsTyping(false);
     }
-  }, [inputValue, sessionId, selectedLocation]);
+  }, [inputValue, sessionId, selectedLocation, i18n.language]);
+
+  sendMessageRef.current = sendMessage;
 
   return (
     <div className={`chat-widget ${isPanelOpen ? 'panel-open' : ''}`}>

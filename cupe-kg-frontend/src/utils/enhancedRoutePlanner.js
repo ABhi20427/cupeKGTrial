@@ -1,615 +1,430 @@
-// cupe-kg-frontend/src/utils/enhancedRoutePlanner.js
-// FIXED VERSION - Replace your entire enhancedRoutePlanner.js with this
+// Builds a personalised heritage route from the sites in the knowledge graph.
+//
+// 1. Score every site against the traveller's preferences (interests, eras, dynasties,
+//    season of travel, crowds, physical effort, activities).
+// 2. Choose and order stops by cheapest insertion: repeatedly add the site that brings the
+//    most value per extra day, measuring days with the same buildTripPlan the trip panel uses
+//    (so the plan the panel shows fits the days asked for), then tidy the order with 2-opt.
+// 3. Return the route shape the map and trip panel expect.
+
+import { buildTripPlan, coordsOf, estimateLeg, parseDateInput, straightKm, SAME_DAY_TRAVEL_HOURS } from './tripPlan';
+
+const SAME_PLACE_KM = 3;    // e.g. Golden Temple and Amritsar: one visit, not two stops
+const SAME_CITY_KM = 20;    // more sites in one city are worth progressively less
+const SAME_CITY_DECAY = 0.6;
+const KM_PER_HOUR_OF_EFFORT = 500; // long hops tire people even when a flight makes them quick
+
+// Sites big enough to fill two days.
+const SPRAWLING = new Set(['taj-mahal', 'varanasi', 'hampi', 'jaipur', 'udaipur', 'khajuraho', 'sundarbans', 'kaziranga']);
+// Famous for long queues and dense crowds.
+const CROWDED = new Set(['taj-mahal', 'red-fort', 'qutub-minar', 'india-gate', 'lotus-temple', 'golden-temple',
+  'amritsar', 'tirupati', 'varanasi', 'jaipur', 'puri', 'madurai', 'mysore-palace', 'charminar']);
+// Lots of steps, climbing or walking.
+const STRENUOUS = new Set(['chittorgarh', 'golconda', 'ajanta', 'ellora', 'elephanta', 'hampi', 'badami',
+  'jaisalmer', 'thiruvannamalai']);
+
+export const INTEREST_LABELS = {
+  historical: 'Historical Sites',
+  religious: 'Religious Places',
+  architectural: 'Architecture',
+  cultural: 'Cultural Heritage',
+  archaeological: 'Archaeological Sites',
+  royal_heritage: 'Royal Heritage',
+  ancient_temples: 'Ancient Temples',
+  forts_palaces: 'Forts & Palaces',
+  unesco_sites: 'UNESCO Sites',
+};
+
+// Words that mark a site as matching an interest, checked against its tags, category, name and description.
+const INTEREST_WORDS = {
+  historical: ['historical', 'history', 'heritage', 'monument', 'empire', 'kingdom', 'dynasty', 'ruins', 'fort', 'palace'],
+  religious: ['religious', 'temple', 'church', 'mosque', 'gurdwara', 'monastery', 'stupa', 'shrine', 'sacred', 'holy', 'pilgrimage', 'spiritual', 'jyotirlinga', 'char dham'],
+  architectural: ['architecture', 'architectural', 'palace', 'fort', 'minaret', 'dome', 'mausoleum', 'rock-cut', 'carving', 'sculpture', 'stepwell', 'gopuram'],
+  cultural: ['cultural', 'culture', 'tradition', 'festival', 'music', 'dance', 'craft', 'silk', 'art', 'living'],
+  archaeological: ['archaeolog', 'ruins', 'excavat', 'ancient', 'cave', 'stupa', 'rock-cut'],
+  royal_heritage: ['royal', 'palace', 'king', 'emperor', 'maharaja', 'sultan', 'rajput', 'court'],
+  ancient_temples: ['temple'],
+  forts_palaces: ['fort', 'palace', 'citadel'],
+  unesco_sites: ['unesco'],
+};
+
+// Activities: which words in a site's text suggest it is good for one.
+const ACTIVITY_WORDS = {
+  festivals: ['festival', 'dussehra', 'dasara', 'rath yatra', 'aarti', 'deepam', 'utsav', 'mela'],
+  local_food: ['food', 'cuisine', 'kitchen', 'langar'],
+  crafts: ['craft', 'silk', 'weav', 'carving', 'inlay'],
+  music: ['music'],
+  dance: ['dance'],
+  markets: ['market', 'bazaar'],
+};
+
+export const ERAS = [
+  { id: 'ancient', label: 'Ancient', note: 'before 600 CE', from: -Infinity, to: 600 },
+  { id: 'early-medieval', label: 'Early medieval', note: '600–1200', from: 600, to: 1200 },
+  { id: 'medieval', label: 'Medieval', note: '1200–1526', from: 1200, to: 1526 },
+  { id: 'mughal', label: 'Mughal era', note: '1526–1757', from: 1526, to: 1757 },
+  { id: 'colonial', label: 'Colonial', note: '1757–1947', from: 1757, to: 1947 },
+  { id: 'modern', label: 'Modern', note: 'after 1947', from: 1947, to: Infinity },
+];
+
+const lower = (v) => String(v || '').toLowerCase();
+
+/** The year a site's story starts, read from its period text ("3rd century BCE - ...", "1632 CE"). */
+export const startYear = (period) => {
+  const text = lower(period);
+  if (!text) return null;
+  const range = text.match(/^\D*?(\d{1,2})(?:st|nd|rd|th)\s*[-–]\s*\d{1,2}(?:st|nd|rd|th)\s+century\s*(bce|bc)?/);
+  if (range) return range[2] ? -(Number(range[1]) * 100) : (Number(range[1]) - 1) * 100;
+  const first = text.split(/\s[-–]\s|\bto\b/)[0];
+  const century = first.match(/(\d{1,2})(?:st|nd|rd|th)(?:\s*[-–]\s*\d{1,2}(?:st|nd|rd|th))?\s+century\s*(bce|bc)?/);
+  if (century) {
+    const n = Number(century[1]);
+    return century[2] ? -(n * 100) : (n - 1) * 100;
+  }
+  const year = first.match(/(\d{3,4})\s*(bce|bc)?/);
+  if (year) return year[2] ? -Number(year[1]) : Number(year[1]);
+  if (/ancient|mythological/.test(first)) return -500;
+  return null;
+};
+
+export const eraOf = (site) => {
+  const y = startYear(site.period);
+  return y === null ? null : ERAS.find((e) => y >= e.from && y < e.to)?.id || null;
+};
+
+/** Dynasty names split out of strings like "Pallava Dynasty, Chola Empire, Vijayanagara Empire". */
+export const dynastiesOf = (site) =>
+  String(site.dynasty || '')
+    .replace(/\([^)]*\)/g, '')
+    .split(/,|\band\b|\//)
+    .map((d) => d.trim().replace(/\s+(dynasty|empire|kingdom|rule|kings)$/i, '').trim())
+    .map((d) => (/^british/i.test(d) ? 'British' : d))
+    .filter((d) => d && !/^(various|modern india|later dynasties)/i.test(d));
+
+/** Eras present in the data, for the preferences form. */
+export const eraOptions = (locations = []) => {
+  const present = new Set(locations.map(eraOf).filter(Boolean));
+  return ERAS.filter((e) => present.has(e.id));
+};
+
+/** Dynasties that appear at two or more sites, most common first. */
+export const dynastyOptions = (locations = [], min = 2) => {
+  const counts = new Map();
+  locations.forEach((site) => {
+    new Set(dynastiesOf(site).map((d) => d.toLowerCase())).forEach((key) => {
+      const label = dynastiesOf(site).find((d) => d.toLowerCase() === key);
+      const entry = counts.get(key) || { label, count: 0 };
+      entry.count += 1;
+      counts.set(key, entry);
+    });
+  });
+  return [...counts.values()]
+    .filter((e) => e.count >= min)
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+    .map((e) => e.label);
+};
+
+const siteText = (site) => ({
+  tags: (site.tags || []).map(lower).join(' | '),
+  category: lower(site.category),
+  name: lower(site.name),
+  description: lower(site.description),
+  rich: lower([site.description, site.history, ...(site.culturalFacts || []), ...(site.tags || [])].join(' ')),
+});
+
+/** 0..1: how strongly a site matches one interest. */
+const interestStrength = (text, interest) => {
+  const words = INTEREST_WORDS[interest] || [lower(interest).replace(/_/g, ' ')];
+  let best = 0;
+  words.forEach((w) => {
+    if (text.tags.includes(w) || text.category.includes(w)) best = Math.max(best, 1);
+    else if (text.name.includes(w)) best = Math.max(best, 0.9);
+    else if (text.description.includes(w)) best = Math.max(best, 0.7);
+  });
+  return best;
+};
+
+/** Score one site against the preferences. Returns { score, reasons } or null when it does not qualify. */
+export const scoreSite = (site, prefs) => {
+  const text = siteText(site);
+  const reasons = [];
+  const interests = prefs.interests || [];
+  let score = 1;
+
+  if (interests.length) {
+    const strengths = interests.map((i) => interestStrength(text, i));
+    const matched = interests.filter((_, k) => strengths[k] > 0);
+    if (!matched.length) return null;
+    // Matching several interests beats matching one strongly.
+    score = strengths.reduce((a, b) => a + b, 0) / interests.length + 0.5 * Math.max(...strengths);
+    reasons.push(matched.map((i) => INTEREST_LABELS[i] || i).join(', '));
+  }
+
+  const eras = prefs.preferred_periods || [];
+  if (eras.length) {
+    const era = eraOf(site);
+    if (eras.includes(era)) {
+      score += 0.6;
+      reasons.push(ERAS.find((e) => e.id === era).label);
+    } else {
+      score -= 0.3;
+    }
+  }
+
+  const wanted = (prefs.preferred_dynasties || []).map(lower);
+  if (wanted.length) {
+    const has = dynastiesOf(site).map(lower);
+    const hit = has.find((d) => wanted.some((w) => d.includes(w) || w.includes(d)));
+    if (hit) {
+      score += 0.6;
+      reasons.push(dynastiesOf(site).find((d) => lower(d) === hit));
+    } else {
+      score -= 0.3;
+    }
+  }
+
+  const start = parseDateInput(prefs.start_date);
+  const months = site.bestMonths || [];
+  if (start && months.length) {
+    if (months.includes(start.getMonth() + 1)) {
+      score += 0.2;
+      reasons.push('in season');
+    } else {
+      score -= 0.4;
+    }
+  }
+
+  if (prefs.crowd_preference === 'low' && CROWDED.has(site.id)) score -= 0.5;
+  if (prefs.crowd_preference === 'high' && CROWDED.has(site.id)) score += 0.2;
+  const easy = prefs.physical_difficulty_preference === 'easy' || prefs.accessibility_required;
+  if (easy && STRENUOUS.has(site.id)) score -= 0.6;
+  if (prefs.physical_difficulty_preference === 'difficult' && STRENUOUS.has(site.id)) score += 0.2;
+
+  (prefs.cultural_activities || []).forEach((activity) => {
+    if ((ACTIVITY_WORDS[activity] || []).some((w) => text.rich.includes(w))) {
+      score += 0.2;
+      reasons.push(activity.replace('_', ' '));
+    }
+  });
+
+  if (text.tags.includes('unesco')) score += 0.1;
+  return { score: Math.max(score, 0.05), reasons };
+};
+
+const stayDays = (site) => (SPRAWLING.has(site.id) ? 2 : 1);
 
 export class UltraAccurateRoutePlanner {
   constructor(locations, routes) {
-    this.locations = locations || [];
+    this.locations = (locations || []).filter((s) => coordsOf(s));
     this.routes = routes || [];
-    
-    // Real distance matrix (in km) between major Indian cities
-    this.realDistanceMatrix = {
-      'delhi': {
-        'jaipur': 280, 'agra': 233, 'varanasi': 821, 'amritsar': 460,
-        'hampi': 1483, 'udaipur': 421, 'khajuraho': 620, 'bodh-gaya': 1105
-      },
-      'jaipur': {
-        'delhi': 280, 'udaipur': 393, 'taj-mahal': 240, 'ajanta': 739
-      },
-      'taj-mahal': {
-        'delhi': 233, 'jaipur': 240, 'khajuraho': 295, 'varanasi': 605
-      },
-      'varanasi': {
-        'delhi': 821, 'bodh-gaya': 250, 'khajuraho': 298, 'kolkata': 679,
-        'agra': 605
-      },
-      'bodh-gaya': {
-        'varanasi': 250, 'delhi': 1105, 'kolkata': 495, 'patna': 135
-      },
-      'hampi': {
-        'delhi': 1483, 'madurai': 440
-      },
-      'madurai': {
-        'hampi': 440, 'chennai': 462, 'bangalore': 460, 'kochi': 257
-      },
-      'amritsar': {
-        'delhi': 460, 'chandigarh': 230, 'shimla': 350
-      },
-      'udaipur': {
-        'jaipur': 393, 'delhi': 421, 'mumbai': 734, 'ajanta': 451
-      },
-      'konark': {
-        'bhubaneswar': 65, 'kolkata': 380, 'delhi': 1108
-      },
-      'ajanta': {
-        'ellora': 95, 'mumbai': 440, 'pune': 240, 'udaipur': 451
-      },
-      'ellora': {
-        'ajanta': 95, 'mumbai': 380, 'pune': 220
-      }
-    };
-
-    // Transportation costs (INR per km)
-    this.transportationCosts = {
-      'flight': 3.5,
-      'train': 0.75,
-      'bus': 0.45,
-      'car': 12
-    };
-
-    // Accommodation costs by city (per night)
-    this.accommodationCosts = {
-      'delhi': { low: 1200, medium: 3500, high: 8500 },
-      'jaipur': { low: 800, medium: 2500, high: 6500 },
-      'taj-mahal': { low: 900, medium: 2800, high: 7000 },
-      'varanasi': { low: 600, medium: 1800, high: 4500 },
-      'amritsar': { low: 700, medium: 2000, high: 5000 },
-      'udaipur': { low: 1000, medium: 3200, high: 8000 },
-      'hampi': { low: 500, medium: 1500, high: 3500 },
-      'madurai': { low: 600, medium: 1800, high: 4000 },
-      'bodh-gaya': { low: 400, medium: 1200, high: 2800 },
-      'konark': { low: 600, medium: 1600, high: 3500 },
-      'mahabalipuram': { low: 800, medium: 2200, high: 5500 },
-      'ajanta': { low: 600, medium: 1600, high: 3800 },
-      'ellora': { low: 600, medium: 1600, high: 3800 },
-      'khajuraho': { low: 700, medium: 2000, high: 4500 }
-    };
-
-    // Weather and seasonal data
-    this.seasonalData = {
-      'winter': {
-        months: ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
-        bestRegions: ['north', 'central', 'west', 'south'],
-        temperature: { min: 10, max: 25 },
-        rainfall: 'minimal'
-      },
-      'summer': {
-        months: ['Apr', 'May', 'Jun'],
-        bestRegions: ['hills', 'north-east'],
-        avoidRegions: ['rajasthan', 'central'],
-        temperature: { min: 25, max: 45 },
-        rainfall: 'none'
-      },
-      'monsoon': {
-        months: ['Jul', 'Aug', 'Sep'],
-        bestRegions: ['western-ghats', 'caves'],
-        temperature: { min: 20, max: 30 },
-        rainfall: 'heavy'
-      }
-    };
   }
 
-  // Main route creation function
-  createUltraAccurateRoute(preferences) {
-    console.log('Creating ultra-accurate route with preferences:', preferences);
+  /** Plan a route. Throws an Error with a message fit to show the traveller when nothing fits. */
+  createUltraAccurateRoute(preferences = {}) {
+    const prefs = { ...preferences };
+    const maxDays = Math.max(1, Math.min(30, Number(prefs.max_travel_days) || 7));
+    const mode = prefs.transport_mode || 'car';
+    const start = prefs.start_location && Number.isFinite(+prefs.start_location.lat)
+      ? { lat: +prefs.start_location.lat, lng: +prefs.start_location.lng }
+      : null;
 
-    const {
-      interests = [],
-      max_travel_days = 7,
-      budget_range = 'medium',
-      start_location = null,
-      transport_mode = 'car',
-      max_distance_km = 500
-    } = preferences;
-
-    // Step 1: Filter locations by interests
-    let candidateLocations = this.filterLocationsByInterests(interests);
-    console.log('Candidate locations found:', candidateLocations.length);
-
-    if (candidateLocations.length === 0) {
-      throw new Error('No locations found matching your interests');
+    let candidates = this.locations
+      .map((site) => ({ site, ...(scoreSite(site, prefs) || { score: 0 }) }))
+      .filter((c) => c.score > 0);
+    if (!candidates.length) {
+      throw new Error('No sites match those interests. Try choosing another interest.');
     }
 
-    // Step 2: Filter locations by distance from start location
-    if (start_location && max_distance_km) {
-      candidateLocations = this.filterLocationsByDistance(candidateLocations, start_location, max_distance_km);
-      console.log(`Locations within ${max_distance_km}km:`, candidateLocations.length);
-
-      if (candidateLocations.length === 0) {
-        throw new Error(`No locations found within ${max_distance_km}km of your starting point. Try increasing the distance limit.`);
+    if (start && prefs.max_distance_km) {
+      const limit = Number(prefs.max_distance_km);
+      const within = candidates.filter((c) => straightKm(start, coordsOf(c.site)) <= limit);
+      if (!within.length) {
+        const nearest = Math.min(...candidates.map((c) => straightKm(start, coordsOf(c.site))));
+        throw new Error(`No matching sites within ${limit} km of your start. The nearest is about ${Math.ceil(nearest / 50) * 50} km away; raise the distance limit or start from anywhere.`);
       }
+      candidates = within;
     }
 
-    // Step 3: Create optimized path
-    const optimizedPath = this.optimizePath(candidateLocations, start_location, max_travel_days, max_distance_km);
-    console.log('Optimized path created:', optimizedPath.length, 'locations');
-
-    if (optimizedPath.length === 0) {
-      throw new Error('Could not create an optimized path with your preferences');
+    const stops = this.chooseStops(candidates, { maxDays, mode, start, startDate: parseDateInput(prefs.start_date) });
+    if (!stops.length) {
+      throw new Error(`${maxDays} ${maxDays === 1 ? 'day is' : 'days are'} not enough to reach a matching site. Add a day or start somewhere else.`);
     }
-
-    // Step 4: Generate detailed itinerary
-    const detailedItinerary = this.createDetailedItinerary(optimizedPath, transport_mode, budget_range);
-    detailedItinerary.startDate = preferences.start_date || null;
-    detailedItinerary.maxDays = max_travel_days;
-
-    return detailedItinerary;
+    return this.toRoute(stops, { prefs, maxDays, mode, start });
   }
 
-  // Filter locations based on interests
-  filterLocationsByInterests(interests) {
-    if (!interests || interests.length === 0) {
-      return this.locations.slice(0, 8); // Return first 8 locations as default
+  // ---------------------------------------------------------------- choosing
+
+  /** Days the trip takes: the trip panel's own count, plus a travel day to reach the first stop if it is far. */
+  daysFor(sequence, { mode, start, startDate }) {
+    if (!sequence.length) return 0;
+    const stops = sequence.map((c) => ({ ...c.site, days: c.days }));
+    let days = buildTripPlan(stops, { startDate: startDate || undefined, mode }).totalDays;
+    if (start) {
+      const first = estimateLeg({ name: 'Start', coordinates: start }, stops[0], mode);
+      if (first && first.hours > SAME_DAY_TRAVEL_HOURS) days += 1;
     }
+    return days;
+  }
 
-    const filteredLocations = this.locations.filter(location => {
-      const locationTags = location.tags || [];
-      const locationCategory = location.category || '';
-      const locationDescription = location.description || '';
-
-      return interests.some(interest => {
-        return locationTags.some(tag => tag.toLowerCase().includes(interest.toLowerCase())) ||
-               locationCategory.toLowerCase().includes(interest.toLowerCase()) ||
-               locationDescription.toLowerCase().includes(interest.toLowerCase());
-      });
+  /** Hours on the road, plus a distance term so a long flight is not treated as free. */
+  travelHours(sequence, { mode, start }) {
+    let hours = 0;
+    let prev = start ? { name: 'Start', coordinates: start } : null;
+    sequence.forEach((c) => {
+      if (prev) {
+        const leg = estimateLeg(prev, c.site, mode);
+        if (leg) hours += leg.hours + (leg.mode === 'flight' ? leg.distanceKm / KM_PER_HOUR_OF_EFFORT : 0);
+      }
+      prev = c.site;
     });
-
-    // If filtered results are too few, add some popular destinations
-    if (filteredLocations.length < 3) {
-      const popularDestinations = this.locations.filter(loc =>
-        ['taj-mahal', 'delhi', 'jaipur', 'varanasi', 'hampi'].includes(loc.id)
-      );
-      return [...filteredLocations, ...popularDestinations].slice(0, 8);
-    }
-
-    return filteredLocations.slice(0, 10);
+    return hours;
   }
 
-  // Filter locations by distance from start point
-  filterLocationsByDistance(locations, startLocation, maxDistanceKm) {
-    if (!startLocation || !maxDistanceKm) {
-      return locations;
+  /** A site's worth given what is already chosen: the second site in a city counts for less. */
+  worth(candidate, chosen) {
+    const here = coordsOf(candidate.site);
+    let nearby = 0;
+    for (const c of chosen) {
+      const km = straightKm(here, coordsOf(c.site));
+      if (km <= SAME_PLACE_KM) return 0;
+      if (km <= SAME_CITY_KM) nearby += 1;
     }
-
-    const filtered = locations.filter(location => {
-      const locationCoords = this.getLocationCoordinates(location);
-      const distance = this.calculateHaversineDistance(startLocation, locationCoords);
-
-      console.log(`Distance from start to ${location.name}: ${distance}km (max: ${maxDistanceKm}km)`);
-
-      return distance <= maxDistanceKm;
-    });
-
-    return filtered;
+    return candidate.score * SAME_CITY_DECAY ** nearby;
   }
 
-  // Optimize path based on distance and travel time using Nearest Neighbor + 2-Opt
-  optimizePath(locations, startLocation, maxDays, maxDistanceKm = null) {
-    if (!locations || locations.length === 0) {
-      return [];
-    }
-
-    // Limit locations based on travel days (roughly 1-2 locations per day)
-    const maxLocations = Math.min(locations.length, Math.ceil(maxDays / 1.5));
-    const limitedLocations = locations.slice(0, maxLocations);
-
-    if (limitedLocations.length <= 1) {
-      return limitedLocations;
-    }
-
-    // Step 1: Use Nearest Neighbor to get initial route
-    const initialPath = this.nearestNeighborPath(limitedLocations, startLocation, maxDistanceKm, maxLocations);
-
-    if (initialPath.length <= 2) {
-      return initialPath;
-    }
-
-    // Step 2: Improve the route using 2-Opt algorithm
-    const improvedPath = this.twoOptImprovement(initialPath, startLocation);
-
-    console.log('Route optimization: Initial distance:', this.calculateTotalDistance(initialPath),
-                'km, Improved distance:', this.calculateTotalDistance(improvedPath), 'km');
-
-    return improvedPath;
+  seed(candidates, ctx) {
+    if (ctx.start) return null;
+    // No start: begin in the area where good matches cluster, at its best site.
+    const density = (c) => candidates.reduce(
+      (sum, o) => sum + o.score / (1 + straightKm(coordsOf(c.site), coordsOf(o.site)) / 150), 0);
+    const anchor = candidates.reduce((best, c) => (density(c) > density(best) ? c : best));
+    const around = candidates.filter((c) => straightKm(coordsOf(c.site), coordsOf(anchor.site)) <= SAME_CITY_KM);
+    return around.reduce((best, c) => (c.score > best.score ? c : best));
   }
 
-  // Nearest Neighbor algorithm for initial path
-  nearestNeighborPath(locations, startLocation, maxDistanceKm, maxLocations) {
-    const optimizedPath = [];
-    const remainingLocations = [...locations];
-
-    // Start with location closest to start point or first location
-    let currentLocation;
-    if (startLocation) {
-      currentLocation = this.findNearestLocation(remainingLocations, startLocation);
-    } else {
-      currentLocation = remainingLocations[0];
+  chooseStops(candidates, ctx) {
+    const pool = candidates.map((c) => ({ ...c }));
+    let route = [];
+    const first = this.seed(pool, ctx);
+    if (first) {
+      const days = Math.min(stayDays(first.site), ctx.maxDays);
+      route = [{ ...first, days }];
     }
 
-    optimizedPath.push(currentLocation);
-    const currentIndex = remainingLocations.indexOf(currentLocation);
-    remainingLocations.splice(currentIndex, 1);
-
-    // Add nearest neighbors, ensuring we don't exceed max distance from start
-    while (remainingLocations.length > 0 && optimizedPath.length < maxLocations) {
-      const currentCoords = this.getLocationCoordinates(currentLocation);
-      let nearestLocation = null;
-      let shortestDistance = Infinity;
-
-      remainingLocations.forEach(loc => {
-        const locCoords = this.getLocationCoordinates(loc);
-        const distance = this.calculateHaversineDistance(currentCoords, locCoords);
-
-        // Additional check: ensure location is within max distance from start if specified
-        if (maxDistanceKm && startLocation) {
-          const distanceFromStart = this.calculateHaversineDistance(startLocation, locCoords);
-          if (distanceFromStart > maxDistanceKm) {
-            return; // Skip this location as it's beyond max distance
+    // Cheapest insertion: add whichever site gives the most worth per extra day (and per hour on the road).
+    for (let round = 0; round < 3; round += 1) {
+      let added = true;
+      while (added) {
+        added = false;
+        const usedDays = this.daysFor(route, ctx);
+        const usedHours = this.travelHours(route, ctx);
+        let best = null;
+        for (const c of pool) {
+          if (route.some((r) => r.site.id === c.site.id)) continue;
+          const worth = this.worth(c, route);
+          if (worth <= 0) continue;
+          const options = stayDays(c.site) > 1 ? [stayDays(c.site), 1] : [1];
+          for (const days of options) {
+            for (let pos = 0; pos <= route.length; pos += 1) {
+              const next = [...route.slice(0, pos), { ...c, days }, ...route.slice(pos)];
+              const totalDays = this.daysFor(next, ctx);
+              if (totalDays > ctx.maxDays) continue;
+              const extraDays = Math.max(totalDays - usedDays, 0.5);
+              const extraHours = Math.max(this.travelHours(next, ctx) - usedHours, 0);
+              const value = (worth * (days / stayDays(c.site)) ** 0.5) / (extraDays + extraHours / 4);
+              if (!best || value > best.value) best = { value, next };
+            }
           }
         }
-
-        if (distance < shortestDistance) {
-          shortestDistance = distance;
-          nearestLocation = loc;
+        if (best) {
+          route = best.next;
+          added = true;
         }
-      });
-
-      if (nearestLocation) {
-        optimizedPath.push(nearestLocation);
-        currentLocation = nearestLocation;
-        const nearestIndex = remainingLocations.indexOf(nearestLocation);
-        remainingLocations.splice(nearestIndex, 1);
-      } else {
-        break;
       }
+      const shorter = this.twoOpt(route, ctx);
+      if (shorter === route) break;
+      route = shorter; // a tighter order may free a day for one more stop
     }
-
-    return optimizedPath;
+    return route;
   }
 
-  // 2-Opt improvement algorithm - iteratively improves the route
-  twoOptImprovement(path, startLocation) {
-    if (path.length < 4) {
-      return path; // 2-opt needs at least 4 locations
-    }
-
+  /** Reverse segments while that shortens time on the road; the first stop stays fixed when there is no start point. */
+  twoOpt(route, ctx) {
+    if (route.length < 3) return route;
+    let best = route;
+    let bestHours = this.travelHours(best, ctx);
     let improved = true;
-    let currentPath = [...path];
-    let iterations = 0;
-    const maxIterations = 100; // Prevent infinite loops
-
-    while (improved && iterations < maxIterations) {
+    let changed = false;
+    const from = ctx.start ? 0 : 1;
+    while (improved) {
       improved = false;
-      iterations++;
-
-      for (let i = 0; i < currentPath.length - 2; i++) {
-        for (let j = i + 2; j < currentPath.length; j++) {
-          // Skip if we're trying to reverse a segment that includes the start
-          if (startLocation && i === 0 && j === currentPath.length - 1) {
-            continue;
-          }
-
-          const newPath = this.twoOptSwap(currentPath, i, j);
-          const currentDistance = this.calculateTotalDistance(currentPath);
-          const newDistance = this.calculateTotalDistance(newPath);
-
-          if (newDistance < currentDistance) {
-            currentPath = newPath;
+      for (let i = from; i < best.length - 1; i += 1) {
+        for (let j = i + 1; j < best.length; j += 1) {
+          const next = [...best.slice(0, i), ...best.slice(i, j + 1).reverse(), ...best.slice(j + 1)];
+          const hours = this.travelHours(next, ctx);
+          if (hours < bestHours - 0.01 && this.daysFor(next, ctx) <= ctx.maxDays) {
+            best = next;
+            bestHours = hours;
             improved = true;
-            break;
+            changed = true;
           }
         }
-        if (improved) break;
       }
     }
-
-    console.log(`2-Opt completed in ${iterations} iterations`);
-    return currentPath;
+    return changed ? best : route;
   }
 
-  // Perform 2-opt swap - reverse the segment between i and j
-  twoOptSwap(path, i, j) {
-    const newPath = [...path];
+  // ------------------------------------------------------------------ output
 
-    // Reverse the segment between i+1 and j
-    while (i + 1 < j) {
-      i++;
-      [newPath[i], newPath[j]] = [newPath[j], newPath[i]];
-      j--;
+  toRoute(stops, { prefs, maxDays, mode, start }) {
+    const totalDays = this.daysFor(stops, { mode, start, startDate: parseDateInput(prefs.start_date) });
+    const legs = stops.slice(1).map((c, i) => estimateLeg(stops[i].site, c.site, mode)).filter(Boolean);
+    const totalKm = legs.reduce((sum, l) => sum + l.distanceKm, 0);
+    const interests = (prefs.interests || []).map((i) => INTEREST_LABELS[i] || i);
+    const spare = Math.max(0, maxDays - totalDays);
+    let notice = null;
+    if (spare >= 2) {
+      notice = start && prefs.max_distance_km
+        ? `Only ${stops.length} matching ${stops.length === 1 ? 'site is' : 'sites are'} within ${prefs.max_distance_km} km of your start, so this plan uses ${totalDays} of your ${maxDays} days. Raise the distance limit or add interests to fill the rest.`
+        : `This plan uses ${totalDays} of your ${maxDays} days; the rest would mean long journeys to reach more matching sites. Add interests or travel by train or air to see more.`;
     }
+    const name = interests.length
+      ? `${interests.slice(0, 2).join(' & ')} route`
+      : 'Your heritage route';
 
-    return newPath;
-  }
-
-  // Find nearest location to a given point
-  findNearestLocation(locations, point) {
-    let nearest = locations[0];
-    let shortestDistance = Infinity;
-
-    locations.forEach(location => {
-      const locCoords = this.getLocationCoordinates(location);
-      const distance = this.calculateHaversineDistance(point, locCoords);
-      
-      if (distance < shortestDistance) {
-        shortestDistance = distance;
-        nearest = location;
-      }
-    });
-
-    return nearest;
-  }
-
-  // Get coordinates from location object
-  getLocationCoordinates(location) {
-    if (location.coordinates) {
-      if (typeof location.coordinates === 'object' && location.coordinates.lat) {
-        return { lat: location.coordinates.lat, lng: location.coordinates.lng };
-      } else if (Array.isArray(location.coordinates)) {
-        return { lat: location.coordinates[0], lng: location.coordinates[1] };
-      }
-    }
-    
-    // Fallback coordinates if not available
-    return { lat: 28.6139, lng: 77.2090 }; // Delhi coordinates as fallback
-  }
-
-  // Calculate Haversine distance
-  calculateHaversineDistance(coord1, coord2) {
-    const R = 6371; // Earth's radius in km
-    const lat1 = coord1.lat || coord1[0] || 0;
-    const lng1 = coord1.lng || coord1[1] || 0;
-    const lat2 = coord2.lat || coord2[0] || 0;
-    const lng2 = coord2.lng || coord2[1] || 0;
-    
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLng = (lng2 - lng1) * Math.PI / 180;
-    
-    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-              Math.sin(dLng/2) * Math.sin(dLng/2);
-    
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    return Math.round(R * c);
-  }
-
-  // Create detailed itinerary
-  createDetailedItinerary(path, transportMode, budget) {
-    const itinerary = [];
-    let currentDay = 1;
-    let totalCost = 0;
-    
-    for (let i = 0; i < path.length; i++) {
-      const location = path[i];
-      const nextLocation = path[i + 1];
-      
-      // Location exploration days - THIS IS THE MISSING METHOD
-      const daysAtLocation = this.getOptimalDaysAtLocation(location);
-      const dailyCost = this.getAccommodationCost(location.id || location.name, budget) + 
-                       this.getFoodCost(budget) + 
-                       this.getLocalTransportCost();
-      
-      for (let day = 0; day < daysAtLocation; day++) {
-        const dayActivity = this.generateDayActivity(location, day, budget);
-        itinerary.push({
-          day: currentDay + day,
-          location: location.name,
-          type: 'exploration',
-          description: dayActivity.description,
-          highlights: dayActivity.highlights,
-          costs: {
-            accommodation: this.getAccommodationCost(location.id || location.name, budget),
-            food: this.getFoodCost(budget),
-            localTransport: this.getLocalTransportCost(),
-            attractions: dayActivity.attractionCosts,
-            total: dailyCost + dayActivity.attractionCosts
-          },
-          culturalInsights: this.getCulturalInsights(location),
-          practicalTips: this.getPracticalTips(location)
-        });
-        totalCost += dailyCost + dayActivity.attractionCosts;
-      }
-      
-      currentDay += daysAtLocation;
-      
-      // Travel day
-      if (nextLocation) {
-        const travelDetails = this.getAccurateTravelDetails(location, nextLocation, transportMode);
-        itinerary.push({
-          day: currentDay,
-          location: `${location.name} to ${nextLocation.name}`,
-          type: 'travel',
-          description: `Travel from ${location.name} to ${nextLocation.name} via ${travelDetails.mode}`,
-          travelDetails: travelDetails,
-          costs: {
-            transport: travelDetails.cost,
-            food: travelDetails.mealCost || 0,
-            total: travelDetails.cost + (travelDetails.mealCost || 0)
-          }
-        });
-        totalCost += travelDetails.cost + (travelDetails.mealCost || 0);
-        currentDay++;
-      }
-    }
-    
     return {
-      id: `ultra-accurate-${Date.now()}`,
-      name: 'Your Culturally Intelligent Route',
-      description: `Scientifically optimized ${path.length}-destination route with cultural depth`,
+      id: `planned-${Date.now()}`,
+      name,
+      description: `${stops.length} ${stops.length === 1 ? 'stop' : 'stops'} over ${totalDays} ${totalDays === 1 ? 'day' : 'days'}, about ${totalKm.toLocaleString()} km between stops`,
       color: '#2196F3',
-      path: path.map(loc => {
-        const coords = this.getLocationCoordinates(loc);
-        return [coords.lat, coords.lng];
+      path: stops.map((c) => {
+        const p = coordsOf(c.site);
+        return [p.lat, p.lng];
       }),
-      locations: path.map(loc => {
-        const coords = this.getLocationCoordinates(loc);
+      locations: stops.map((c) => {
+        const p = coordsOf(c.site);
         return {
-          id: loc.id,
-          name: loc.name,
-          coordinates: [coords.lat, coords.lng],
-          description: loc.description || 'Cultural heritage site',
-          days: this.getOptimalDaysAtLocation(loc)
+          id: c.site.id,
+          name: c.site.name,
+          coordinates: [p.lat, p.lng],
+          description: c.site.description || 'Cultural heritage site',
+          days: c.days,
+          why: c.reasons?.length ? `Matches ${c.reasons.join(' · ')}` : '',
         };
       }),
-      transportMode: transportMode,
-      detailedItinerary: itinerary,
-      totalCost: Math.round(totalCost),
-      totalDays: currentDay - 1,
-      culturalThemes: this.extractCulturalThemes(path),
-      optimizationMetrics: {
-        totalDistance: this.calculateTotalDistance(path),
-        culturalDiversity: this.calculateCulturalDiversity(path),
-        costEfficiency: this.calculateCostEfficiency(totalCost, path.length)
-      }
+      transportMode: mode,
+      startDate: prefs.start_date || null,
+      maxDays,
+      notice,
+      summary: {
+        stops: stops.length,
+        totalDays,
+        spareDays: spare,
+        totalKm,
+        matchingSites: this.locations.length,
+      },
     };
-  }
-
-  // Days to spend at a stop: two for sprawling sites, one for the rest (the trip panel lets people change it).
-  getOptimalDaysAtLocation(location) {
-    const id = (location.id || location.name || '').toLowerCase();
-    const sprawling = ['delhi', 'taj-mahal', 'varanasi', 'hampi', 'jaipur', 'udaipur', 'khajuraho', 'sundarbans'];
-    return sprawling.some(site => id.includes(site)) ? 2 : 1;
-  }
-
-  // Helper methods for accurate cost calculation
-  getAccommodationCost(locationId, budget) {
-    const normalizedId = locationId?.toLowerCase().replace(/\s+/g, '-') || 'default';
-    const costs = this.accommodationCosts[normalizedId] || { low: 800, medium: 2500, high: 6000 };
-    return costs[budget] || costs.medium;
-  }
-
-  getFoodCost(budget) {
-    const foodCosts = { low: 800, medium: 1500, high: 3000 };
-    return foodCosts[budget] || foodCosts.medium;
-  }
-
-  getLocalTransportCost() {
-    return 500; // Average local transport per day
-  }
-
-  // Generate detailed day activities
-  generateDayActivity(location, dayNumber, budget) {
-    const attractions = this.getLocationAttractions(location.id || location.name);
-    const selectedAttractions = attractions.slice(dayNumber * 2, (dayNumber + 1) * 2);
-    
-    return {
-      description: `Day ${dayNumber + 1} in ${location.name}: ${selectedAttractions.map(a => a.name).join(', ')}`,
-      highlights: selectedAttractions,
-      attractionCosts: selectedAttractions.reduce((sum, attr) => sum + (attr.entryCost || 0), 0)
-    };
-  }
-
-  // Get location-specific attractions with costs
-  getLocationAttractions(locationId) {
-    const attractions = {
-      'delhi': [
-        { name: 'Red Fort', entryCost: 35, time: '3 hours' },
-        { name: 'India Gate', entryCost: 0, time: '1 hour' },
-        { name: 'Qutub Minar', entryCost: 30, time: '2 hours' },
-        { name: 'Lotus Temple', entryCost: 0, time: '1 hour' }
-      ],
-      'taj-mahal': [
-        { name: 'Taj Mahal', entryCost: 50, time: '4 hours' },
-        { name: 'Agra Fort', entryCost: 40, time: '3 hours' },
-        { name: 'Mehtab Bagh', entryCost: 25, time: '2 hours' }
-      ],
-      'jaipur': [
-        { name: 'Amber Fort', entryCost: 25, time: '4 hours' },
-        { name: 'City Palace', entryCost: 30, time: '3 hours' },
-        { name: 'Hawa Mahal', entryCost: 15, time: '1 hour' }
-      ]
-    };
-
-    const normalizedId = locationId?.toLowerCase().replace(/\s+/g, '-') || 'default';
-    return attractions[normalizedId] || [
-      { name: 'Main Attraction', entryCost: 25, time: '3 hours' },
-      { name: 'Local Temple', entryCost: 10, time: '2 hours' },
-      { name: 'Cultural Site', entryCost: 20, time: '2 hours' }
-    ];
-  }
-
-  // Get accurate travel details between locations
-  getAccurateTravelDetails(from, to, mode) {
-    const fromCoords = this.getLocationCoordinates(from);
-    const toCoords = this.getLocationCoordinates(to);
-    const distance = this.calculateHaversineDistance(fromCoords, toCoords);
-    
-    const transportMode = mode || 'car';
-    const costPerKm = this.transportationCosts[transportMode] || this.transportationCosts.car;
-    const baseCost = distance * costPerKm;
-    
-    // Calculate travel time based on mode
-    const speeds = { car: 60, train: 80, bus: 50, flight: 500 }; // km/h
-    const speed = speeds[transportMode] || speeds.car;
-    const travelTimeHours = Math.ceil(distance / speed);
-    
-    return {
-      mode: transportMode,
-      distance: distance,
-      duration: `${travelTimeHours} hours`,
-      cost: Math.round(baseCost),
-      mealCost: travelTimeHours > 4 ? 300 : 0
-    };
-  }
-
-  // Get cultural insights for location
-  getCulturalInsights(location) {
-    return [
-      `Rich cultural heritage dating back centuries`,
-      `Architectural significance in ${location.dynasty || 'regional'} style`,
-      `Important pilgrimage and tourism destination`
-    ];
-  }
-
-  // Get practical tips
-  getPracticalTips(location) {
-    return [
-      'Best visited early morning or late afternoon',
-      'Respect local customs and dress codes',
-      'Hire local guides for deeper insights',
-      'Carry water and comfortable walking shoes'
-    ];
-  }
-
-  // Extract cultural themes from path
-  extractCulturalThemes(path) {
-    const themes = new Set();
-    path.forEach(location => {
-      if (location.dynasty) themes.add(location.dynasty);
-      if (location.category) themes.add(location.category);
-      if (location.tags) location.tags.forEach(tag => themes.add(tag));
-    });
-    return Array.from(themes);
-  }
-
-  // Calculate total distance
-  calculateTotalDistance(path) {
-    let totalDistance = 0;
-    for (let i = 0; i < path.length - 1; i++) {
-      const current = this.getLocationCoordinates(path[i]);
-      const next = this.getLocationCoordinates(path[i + 1]);
-      totalDistance += this.calculateHaversineDistance(current, next);
-    }
-    return totalDistance;
-  }
-
-  // Calculate cultural diversity score
-  calculateCulturalDiversity(path) {
-    const themes = this.extractCulturalThemes(path);
-    return Math.min(themes.length * 10, 100); // Max 100%
-  }
-
-  // Calculate cost efficiency
-  calculateCostEfficiency(totalCost, numLocations) {
-    const costPerLocation = totalCost / numLocations;
-    return costPerLocation < 5000 ? 'High' : costPerLocation < 8000 ? 'Medium' : 'Low';
   }
 }
+
+export default UltraAccurateRoutePlanner;

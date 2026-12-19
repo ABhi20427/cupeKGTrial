@@ -1,8 +1,14 @@
 // src/components/RoutePreferences/RoutePreferences.jsx
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import './RoutePreferences.css';
-import { addDays, toDateInput } from '../../utils/tripPlan';
+import { addDays, toDateInput, coordsOf } from '../../utils/tripPlan';
+import {
+  UltraAccurateRoutePlanner, INTEREST_LABELS, eraOptions, dynastyOptions,
+} from '../../utils/enhancedRoutePlanner';
+import { useMapContext } from '../../context/MapContext';
+
+const FALLBACK_INTERESTS = Object.keys(INTEREST_LABELS);
 
 const RoutePreferences = ({ onCreateRoute, onClose, isVisible }) => {
   const [preferences, setPreferences] = useState({
@@ -29,15 +35,35 @@ const RoutePreferences = ({ onCreateRoute, onClose, isVisible }) => {
     available_dynasties: [],
     available_categories: []
   });
+  const [startFrom, setStartFrom] = useState('anywhere'); // 'anywhere' | 'here' | a site id
   const [currentLocation, setCurrentLocation] = useState(null);
+  const [locating, setLocating] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const mapContext = useMapContext();
+  const sites = useMemo(
+    () => (mapContext?.locations?.length ? mapContext.locations : window.allLocations || []),
+    [mapContext?.locations]
+  );
+  const eras = useMemo(() => eraOptions(sites), [sites]);
+  const dynasties = useMemo(() => dynastyOptions(sites), [sites]);
+  const startSites = useMemo(() => [...sites].sort((a, b) => a.name.localeCompare(b.name)), [sites]);
 
   useEffect(() => {
     if (isVisible) {
       fetchSuggestions();
-      getUserLocation();
+      setError('');
     }
   }, [isVisible]);
+
+  // Work out the start point whenever the choice changes.
+  useEffect(() => {
+    let start = null;
+    if (startFrom === 'here') start = currentLocation;
+    else if (startFrom !== 'anywhere') start = coordsOf(sites.find((s) => s.id === startFrom));
+    setPreferences((prev) => ({ ...prev, start_location: start || null }));
+  }, [startFrom, currentLocation, sites]);
 
   const fetchSuggestions = async () => {
     try {
@@ -49,7 +75,7 @@ const RoutePreferences = ({ onCreateRoute, onClose, isVisible }) => {
         console.error('Failed to fetch suggestions');
         // Fallback data
         setSuggestions({
-          available_interests: ['historical', 'religious', 'architectural', 'cultural'],
+          available_interests: FALLBACK_INTERESTS,
           available_periods: ['Ancient', 'Medieval', 'Mughal', 'Colonial', 'Modern'],
           available_dynasties: ['Mughal Empire', 'Vijayanagara Empire', 'Mauryan Empire', 'Gupta Empire'],
           available_categories: ['historical', 'religious', 'cultural']
@@ -59,7 +85,7 @@ const RoutePreferences = ({ onCreateRoute, onClose, isVisible }) => {
       console.error('Error fetching suggestions:', error);
       // Fallback data
       setSuggestions({
-        available_interests: ['historical', 'religious', 'architectural', 'cultural'],
+        available_interests: FALLBACK_INTERESTS,
         available_periods: ['Ancient', 'Medieval', 'Mughal', 'Colonial', 'Modern'],
         available_dynasties: ['Mughal Empire', 'Vijayanagara Empire', 'Mauryan Empire', 'Gupta Empire'],
         available_categories: ['historical', 'religious', 'cultural']
@@ -67,25 +93,34 @@ const RoutePreferences = ({ onCreateRoute, onClose, isVisible }) => {
     }
   };
 
-  const getUserLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const location = {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude
-          };
-          setCurrentLocation(location);
-          setPreferences(prev => ({
-            ...prev,
-            start_location: location
-          }));
-        },
-        (error) => {
-          console.log('Geolocation error:', error);
-        }
-      );
+  // Only ask for the device's position when someone chooses to start from it.
+  const requestMyLocation = () => {
+    setStartFrom('here');
+    if (!navigator.geolocation) {
+      setStartFrom('anywhere');
+      setError('This browser cannot share your location. Pick a starting site instead.');
+      return;
     }
+    if (currentLocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCurrentLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        setStartFrom('anywhere');
+        setError('Could not get your location. Pick a starting site, or start anywhere.');
+      },
+      { timeout: 10000 }
+    );
+  };
+
+  const handleStartChange = (value) => {
+    setError('');
+    if (value === 'here') requestMyLocation();
+    else setStartFrom(value);
   };
 
   const handleInterestToggle = (interest) => {
@@ -118,88 +153,40 @@ const RoutePreferences = ({ onCreateRoute, onClose, isVisible }) => {
     }));
   };
 
-const handleSubmit = async () => {
-  if (preferences.interests.length === 0) {
-    alert('Please select at least one interest!');
-    return;
-  }
-
-  setIsLoading(true);
-  try {
-    const { UltraAccurateRoutePlanner } = await import('../../utils/enhancedRoutePlanner');
-    
-    const locations = window.allLocations || [];
-    const routes = window.allRoutes || [];
-    
-    if (locations.length === 0) {
-      console.warn('No locations available, falling back to default data');
-      throw new Error('Location data is not available. Please try again in a few moments.');
+const handleSubmit = () => {
+    if (preferences.interests.length === 0) {
+      setError('Choose at least one interest.');
+      return;
     }
-    
-    console.log('Creating culturally intelligent route with:', {
-      preferences,
-      locationsCount: locations.length,
-      routesCount: routes.length
-    });
-    
-    // Enhanced route planning with cultural intelligence
-    const planner = new UltraAccurateRoutePlanner(locations, routes);
-    
-    // Transform preferences for the ultra-accurate planner
-    const enhancedPreferences = {
-      ...preferences,
-      max_travel_days: preferences.max_travel_days,
-      budget_category: preferences.budget_range,
-      transport_modes: [preferences.transport_mode],
-      cultural_priorities: {
-        activities: preferences.cultural_activities,
-        periods: preferences.preferred_periods,
-        dynasties: preferences.preferred_dynasties
-      },
-      crowd_level: preferences.crowd_preference,
-      accommodation_type: preferences.accommodation_type,
-      physical_difficulty: preferences.physical_difficulty_preference,
-      accessibility_needs: preferences.accessibility_required
-    };
-    
-    // Generate culturally intelligent route
-    const route = planner.createUltraAccurateRoute(enhancedPreferences);
-    
-    console.log('Culturally intelligent route created:', route);
-    
-    if (route && route.locations && route.locations.length > 0) {
-      // Success - route created with cultural intelligence
-      if (route.culturalThemes) {
-        console.log('Cultural themes identified:', route.culturalThemes);
-      }
-      if (route.optimizationMetrics) {
-        console.log('Route optimization metrics:', route.optimizationMetrics);
-      }
+    if (startFrom === 'here' && !preferences.start_location) {
+      setError('Still finding your location. Try again in a moment, or pick a starting site.');
+      return;
+    }
+    if (!sites.length) {
+      setError('The heritage sites are still loading. Try again in a moment.');
+      return;
+    }
+
+    setError('');
+    setIsLoading(true);
+    try {
+      const planner = new UltraAccurateRoutePlanner(sites, window.allRoutes || []);
+      const route = planner.createUltraAccurateRoute({
+        ...preferences,
+        max_travel_days: Number(preferences.max_travel_days) || 7,
+        max_distance_km: preferences.start_location ? Number(preferences.max_distance_km) || null : null,
+      });
       onCreateRoute(route);
       onClose();
-    } else {
-      throw new Error('Could not create a suitable route with the given cultural preferences');
+    } catch (err) {
+      console.error('Error creating route:', err);
+      setError(err.message || 'Could not create a route with these preferences. Try changing them.');
+    } finally {
+      setIsLoading(false);
     }
-    
-  } catch (error) {
-    console.error('Error creating culturally intelligent route:', error);
-    alert('Could not create route with these preferences. Please try adjusting your cultural or travel preferences.');
-  } finally {
-    setIsLoading(false);
-  }
-};
-
-  const interestDisplayNames = {
-    'historical': 'Historical Sites',
-    'religious': 'Religious Places',
-    'architectural': 'Architecture',
-    'cultural': 'Cultural Heritage',
-    'archaeological': 'Archaeological Sites',
-    'royal_heritage': 'Royal Heritage',
-    'ancient_temples': 'Ancient Temples',
-    'forts_palaces': 'Forts & Palaces',
-    'unesco_sites': 'UNESCO Sites'
   };
+
+  const interestDisplayNames = INTEREST_LABELS;
 
   if (!isVisible) return null;
 
@@ -247,7 +234,7 @@ const handleSubmit = async () => {
                 min="1"
                 max="30"
                 value={preferences.max_travel_days}
-                onChange={(e) => handleInputChange('max_travel_days', parseInt(e.target.value))}
+                onChange={(e) => handleInputChange('max_travel_days', Math.max(1, Math.min(30, parseInt(e.target.value, 10) || 1)))}
               />
             </div>
             <div className="input-group">
@@ -294,69 +281,79 @@ const handleSubmit = async () => {
 
           {/* Historical preferences */}
           <div className="preference-section">
-            <h3>History</h3>
-            <div className="two-column">
-              <div className="input-group">
-                <label>Periods</label>
-                <div className="multi-select">
-                  {suggestions.available_periods && suggestions.available_periods.length > 0 ? (
-                    suggestions.available_periods.slice(0, 8).map(period => (
-                      <button
-                        key={period}
-                        type="button"
-                        className={`chip-btn ${preferences.preferred_periods.includes(period) ? 'selected' : ''}`}
-                        aria-pressed={preferences.preferred_periods.includes(period)}
-                        onClick={() => handleMultiSelectToggle('preferred_periods', period)}
-                      >
-                        {period}
-                      </button>
-                    ))
-                  ) : (
-                    <div className="no-data">No historical periods available</div>
-                  )}
-                </div>
+            <h3>History <span className="optional">Optional</span></h3>
+            <div className="input-group">
+              <label>Eras</label>
+              <div className="multi-select">
+                {eras.length ? eras.map((era) => (
+                  <button
+                    key={era.id}
+                    type="button"
+                    className={`chip-btn ${preferences.preferred_periods.includes(era.id) ? 'selected' : ''}`}
+                    aria-pressed={preferences.preferred_periods.includes(era.id)}
+                    onClick={() => handleMultiSelectToggle('preferred_periods', era.id)}
+                  >
+                    {era.label} <span className="chip-note">{era.note}</span>
+                  </button>
+                )) : <div className="no-data">Eras appear once the sites have loaded</div>}
               </div>
-              <div className="input-group">
-                <label>Dynasties</label>
-                <div className="multi-select">
-                  {suggestions.available_dynasties && suggestions.available_dynasties.length > 0 ? (
-                    suggestions.available_dynasties.slice(0, 8).map(dynasty => (
-                      <button
-                        key={dynasty}
-                        type="button"
-                        className={`chip-btn ${preferences.preferred_dynasties.includes(dynasty) ? 'selected' : ''}`}
-                        aria-pressed={preferences.preferred_dynasties.includes(dynasty)}
-                        onClick={() => handleMultiSelectToggle('preferred_dynasties', dynasty)}
-                      >
-                        {dynasty}
-                      </button>
-                    ))
-                  ) : (
-                    <div className="no-data">No dynasties available</div>
-                  )}
-                </div>
+            </div>
+            <div className="input-group">
+              <label>Dynasties</label>
+              <div className="multi-select">
+                {dynasties.length ? dynasties.map((dynasty) => (
+                  <button
+                    key={dynasty}
+                    type="button"
+                    className={`chip-btn ${preferences.preferred_dynasties.includes(dynasty) ? 'selected' : ''}`}
+                    aria-pressed={preferences.preferred_dynasties.includes(dynasty)}
+                    onClick={() => handleMultiSelectToggle('preferred_dynasties', dynasty)}
+                  >
+                    {dynasty}
+                  </button>
+                )) : <div className="no-data">Dynasties appear once the sites have loaded</div>}
               </div>
             </div>
           </div>
 
-          {/* Distance & Location */}
+          {/* Start & distance */}
           <div className="preference-section">
-            <h3>Distance</h3>
-            <div className="input-group">
-              <label>Maximum distance from start (km)</label>
-              <input
-                type="number"
-                min="50"
-                max="2000"
-                step="50"
-                value={preferences.max_distance_km}
-                onChange={(e) => handleInputChange('max_distance_km', parseInt(e.target.value))}
-              />
+            <h3>Starting point</h3>
+            <div className="two-column">
+              <div className="input-group">
+                <label htmlFor="trip-start-from">Start from</label>
+                <select id="trip-start-from" value={startFrom} onChange={(e) => handleStartChange(e.target.value)}>
+                  <option value="anywhere">Anywhere: pick the best area</option>
+                  <option value="here">My current location</option>
+                  <optgroup label="A heritage site">
+                    {startSites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </optgroup>
+                </select>
+              </div>
+              {startFrom !== 'anywhere' && (
+                <div className="input-group">
+                  <label htmlFor="trip-max-distance">Stay within (km of start)</label>
+                  <input
+                    id="trip-max-distance"
+                    type="number"
+                    min="50"
+                    max="3000"
+                    step="50"
+                    value={preferences.max_distance_km}
+                    onChange={(e) => handleInputChange('max_distance_km', parseInt(e.target.value, 10) || 500)}
+                  />
+                </div>
+              )}
             </div>
-            {currentLocation && (
+            {startFrom === 'here' && (
               <div className="location-info">
-                <p>Starting from your current location</p>
-                <small>Lat: {currentLocation.lat.toFixed(4)}, Lng: {currentLocation.lng.toFixed(4)}</small>
+                {locating && <p>Finding your location…</p>}
+                {currentLocation && (
+                  <>
+                    <p>Starting from your current location</p>
+                    <small>Lat: {currentLocation.lat.toFixed(4)}, Lng: {currentLocation.lng.toFixed(4)}</small>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -436,6 +433,7 @@ const handleSubmit = async () => {
         </div>
 
         <div className="preferences-footer">
+          {error && <p className="preferences-error" role="alert">{error}</p>}
           <button className="cancel-btn" onClick={onClose}>Cancel</button>
           <button 
             className="create-route-btn" 

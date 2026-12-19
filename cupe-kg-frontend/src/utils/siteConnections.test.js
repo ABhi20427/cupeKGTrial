@@ -54,3 +54,18 @@ test('maps themed route stops to sites by name or coordinates', () => {
   const link = explainConnection(kanchi, chidambaram, { routesBySite: membership });
   expect(link.reasons.some((r) => r.kind === 'route')).toBe(true);
 });
+
+test('a dynasty only links sites when it is the main one for at least one of them', () => {
+  const far = { lat: 0, lng: 0 };
+  const taj = site('taj-mahal', { name: 'Taj Mahal', dynasty: 'Mughal Empire', coordinates: { lat: 27.17, lng: 78.04 } });
+  const varanasi = site('varanasi', { name: 'Varanasi', dynasty: 'Various Hindu kingdoms, Mughal Empire, British Raj', category: 'religious', coordinates: { lat: 25.3, lng: 83 } });
+  const victoria = site('victoria-memorial', { name: 'Victoria Memorial', dynasty: 'British Colonial Rule', coordinates: { lat: 22.5, lng: 88.3 } });
+  const indiaGate = site('india-gate', { name: 'India Gate', dynasty: 'British Raj', coordinates: far });
+  const sundarbans = site('sundarbans', { name: 'Sundarbans', dynasty: 'Mughal Empire, British Colonial Rule', category: 'natural', coordinates: { lat: 21.9, lng: 88.9 } });
+  const dynastyLink = (a, b) => explainConnection(a, b).reasons.some((r) => r.kind === 'dynasty');
+
+  expect(dynastyLink(taj, varanasi)).toBe(true); // Mughal is the Taj's main story
+  expect(dynastyLink(victoria, indiaGate)).toBe(true); // British rule is the main story of both
+  expect(dynastyLink(varanasi, victoria)).toBe(false); // ...but only a later chapter of Varanasi's
+  expect(dynastyLink(taj, sundarbans)).toBe(false); // nature reserves are not shaped by a dynasty
+});

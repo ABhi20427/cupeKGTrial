@@ -253,3 +253,25 @@
   .preferences-footer { padding: var(--sp-3) var(--sp-5); }
   .preferences-footer button { flex: 1; }
 }
+
+.preferences-error {
+  margin: 0 auto 0 0;
+  align-self: center;
+  max-width: 60%;
+  font-size: var(--fs-14);
+  line-height: 1.4;
+  color: var(--danger);
+}
+
+.chip-note {
+  margin-left: var(--sp-1);
+  color: var(--ink-faint);
+  font-weight: 400;
+}
+
+.chip-btn.selected .chip-note { color: inherit; opacity: 0.8; }
+
+.cancel-btn,
+.create-route-btn { white-space: nowrap; }
+
+.input-group:has(> .multi-select) + .input-group { margin-top: var(--sp-4); }
